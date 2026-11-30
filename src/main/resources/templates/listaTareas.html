@@ -38,6 +38,25 @@
                 </tr>
                 </tbody>
             </table>
+
+            <th:block th:unless="${#lists.isEmpty(tareasAsignadas)}">
+                <h3 class="mt-4">Asignadas a mí</h3>
+                <table class="table table-hover">
+                    <thead>
+                    <tr>
+                        <th>Tarea</th>
+                        <th>Equipo</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tarea : ${tareasAsignadas}">
+                        <td th:text="${tarea.titulo}"></td>
+                        <td><a th:href="@{/equipos/{id}(id=${tarea.equipoId})}" th:text="${tarea.equipoNombre}"></a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </th:block>
+
             <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
             <a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
