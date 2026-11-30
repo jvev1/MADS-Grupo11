@@ -135,4 +135,34 @@ public class TareaService {
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
+
+
+    // Asigna (o quita, si idResponsable es null) el responsable de una tarea de equipo.
+    // El responsable tiene que ser miembro del equipo de la tarea
+    @Transactional
+    public TareaData asignarResponsable(Long idTarea, Long idResponsable) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null)
+            throw new TareaServiceException("Solo se pueden asignar tareas de equipo");
+        if (idResponsable == null) {
+            tarea.setResponsable(null);
+        } else {
+            Usuario responsable = usuarioRepository.findById(idResponsable)
+                    .orElseThrow(() -> new TareaServiceException("No existe el usuario " + idResponsable));
+            if (!tarea.getEquipo().getUsuarios().contains(responsable))
+                throw new TareaServiceException("El responsable tiene que ser miembro del equipo");
+            tarea.setResponsable(responsable);
+        }
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Tareas de equipo de las que se encarga un usuario, ordenadas por id
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasAsignadas(Long idUsuario) {
+        return tareaRepository.findByResponsableId(idUsuario).stream()
+                .sorted(Comparator.comparing(Tarea::getId))
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
+    }
 }
