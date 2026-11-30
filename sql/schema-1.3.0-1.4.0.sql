@@ -7,3 +7,8 @@ ALTER TABLE public.tareas
 ADD COLUMN equipo_id bigint;
 ALTER TABLE public.tareas
 ADD CONSTRAINT fk_tareas_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id);
+-- 012 Asignar tareas del equipo: responsable de una tarea de equipo (null = sin asignar)
+ALTER TABLE public.tareas
+ADD COLUMN responsable_id bigint;
+ALTER TABLE public.tareas
+ADD CONSTRAINT fk_tareas_responsable FOREIGN KEY (responsable_id) REFERENCES public.usuarios(id);
