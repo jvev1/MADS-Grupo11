@@ -9,9 +9,15 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.UsuarioService;
+import madstodolist.service.EquipoService;
+import madstodolist.service.EquipoServiceException;
+import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
+import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -32,6 +38,9 @@ public class EquipoController {
 
     @Autowired
     UsuarioService usuarioService;
+
+    @Autowired
+    TareaService tareaService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -77,16 +86,39 @@ public class EquipoController {
         return "listaEquipos";
     }
 
-    @GetMapping("/equipos/{id}")
+        @GetMapping("/equipos/{id}")
     public String miembrosEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
-        comprobarUsuarioLogeado();
+        Long idUsuario = comprobarUsuarioLogeado();
         try {
             model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
             model.addAttribute("usuarios", equipoService.usuariosEquipo(idEquipo));
+            // Solo los miembros ven las tareas del equipo
+            boolean esMiembro = equipoService.esMiembro(idEquipo, idUsuario);
+            model.addAttribute("esMiembro", esMiembro);
+            if (esMiembro)
+                model.addAttribute("tareasEquipo", tareaService.tareasEquipo(idEquipo));
         } catch (EquipoServiceException e) {
             throw new EquipoNotFoundException();
         }
         return "listaMiembrosEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/tareas/nueva")
+    public String nuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                   @RequestParam(value="titulo") String titulo,
+                                   RedirectAttributes flash) {
+        Long idUsuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        // El permiso se comprueba aquí (401) y también en el servicio
+        if (!equipoService.esMiembro(idEquipo, idUsuario))
+            throw new UsuarioNoAutorizadoException();
+        try {
+            tareaService.nuevaTareaEquipo(idEquipo, idUsuario, titulo);
+            flash.addFlashAttribute("mensaje", "Tarea añadida al equipo");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
     }
 
     @GetMapping("/equipos/nuevo")

@@ -30,8 +30,42 @@
                 </tr>
                 </tbody>
             </table>
-            <p th:if="${#lists.isEmpty(usuarios)}">El equipo no tiene miembros.</p>
+                        <p th:if="${#lists.isEmpty(usuarios)}">El equipo no tiene miembros.</p>
             <a class="btn btn-secondary" th:href="@{/equipos}">Volver al listado de equipos</a>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col">
+            <h3>Tareas del equipo</h3>
+
+            <div class="alert alert-success" th:if="${!#strings.isEmpty(mensaje)}" th:text="${mensaje}"></div>
+            <div class="alert alert-danger" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
+
+            <p class="text-muted" th:unless="${esMiembro}">Únete al equipo para ver y crear sus tareas.</p>
+
+            <th:block th:if="${esMiembro}">
+                <table class="table table-hover" th:unless="${#lists.isEmpty(tareasEquipo)}">
+                    <thead>
+                    <tr>
+                        <th>Tarea</th>
+                        <th>Creada por</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tarea : ${tareasEquipo}">
+                        <td th:text="${tarea.titulo}"></td>
+                        <td th:text="${tarea.usuarioNombre}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="text-muted" th:if="${#lists.isEmpty(tareasEquipo)}">El equipo todavía no tiene tareas.</p>
+
+                <form class="form-inline" method="post" th:action="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">
+                    <input class="form-control mr-2" type="text" name="titulo" placeholder="Nueva tarea del equipo" required>
+                    <button class="btn btn-primary" type="submit">Añadir tarea</button>
+                </form>
+            </th:block>
         </div>
     </div>
 </div>
