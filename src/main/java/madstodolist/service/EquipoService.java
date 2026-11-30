@@ -86,6 +86,11 @@ public class EquipoService {
         if (!equipo.getUsuarios().contains(usuario))
             throw new EquipoServiceException("El usuario " + idUsuario + " no pertenece al equipo " + idEquipo);
         equipo.removeUsuario(usuario);
+            // Las tareas del equipo de las que se encargaba quedan sin asignar
+        for (Tarea tarea : equipo.getTareas()) {
+            if (usuario.equals(tarea.getResponsable()))
+                tarea.setResponsable(null);
+        }
     }
 
     @Transactional(readOnly = true)
