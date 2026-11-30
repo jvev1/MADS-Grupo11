@@ -128,4 +128,111 @@ public class TareasEquipoWebTest {
 
         assertThat(tareaService.tareasEquipo(equipo.getId())).isEmpty();
     }
+
+
+    // ---- Historia 012: asignar tareas del equipo ----
+
+    @Test
+    public void miembroAsignaResponsable() throws Exception {
+        // GIVEN
+        // Un equipo con Ana y Luis y una tarea, con Ana logeada
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        UsuarioData luis = addUsuarioBD("luis@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), luis.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Preparar demo");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        // Ana asigna la tarea a Luis y se vuelve a la página del equipo
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/responsable")
+                        .param("responsableId", luis.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId()));
+
+        assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isEqualTo(luis.getId());
+    }
+
+    @Test
+    public void responsableVeLaTareaEnMisTareas() throws Exception {
+        // GIVEN
+        // Una tarea del equipo asignada a Ana, con Ana logeada
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Preparar demo");
+        tareaService.asignarResponsable(tarea.getId(), ana.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        // en "Mis tareas" aparece el apartado con la tarea y el nombre del equipo
+        this.mockMvc.perform(get("/usuarios/" + ana.getId() + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Asignadas a mí"),
+                        containsString("Preparar demo"),
+                        containsString("Proyecto A"))));
+    }
+
+    @Test
+    public void quitarResponsableDesdeLaWeb() throws Exception {
+        // GIVEN
+        // Una tarea asignada a Ana
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Preparar demo");
+        tareaService.asignarResponsable(tarea.getId(), ana.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN
+        // se envía "Sin asignar" (valor vacío)
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/responsable")
+                        .param("responsableId", ""))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN
+        assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isNull();
+    }
+
+    @Test
+    public void noMiembroNoPuedeAsignar() throws Exception {
+        // GIVEN
+        // Luis no es miembro del equipo y está logeado
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        UsuarioData luis = addUsuarioBD("luis@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Preparar demo");
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+
+        // WHEN, THEN
+        // recibe un 401 y la tarea sigue sin responsable
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/responsable")
+                        .param("responsableId", luis.getId().toString()))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isNull();
+    }
+
+    @Test
+    public void noSePuedeAsignarTareaDeOtroEquipo() throws Exception {
+        // GIVEN
+        // Ana es miembro del equipo A; la tarea es del equipo B
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        UsuarioData luis = addUsuarioBD("luis@ua", "Luis");
+        EquipoData equipoA = equipoService.crearEquipo("Proyecto A");
+        EquipoData equipoB = equipoService.crearEquipo("Proyecto B");
+        equipoService.añadirUsuarioAEquipo(equipoA.getId(), ana.getId());
+        equipoService.añadirUsuarioAEquipo(equipoB.getId(), luis.getId());
+        TareaData tareaB = tareaService.nuevaTareaEquipo(equipoB.getId(), luis.getId(), "Tarea de B");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        // usando la URL de su equipo con el id de una tarea de otro equipo → 404
+        this.mockMvc.perform(post("/equipos/" + equipoA.getId() + "/tareas/" + tareaB.getId() + "/responsable")
+                        .param("responsableId", ana.getId().toString()))
+                .andExpect(status().isNotFound());
+    }
 }
