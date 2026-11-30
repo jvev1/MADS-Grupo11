@@ -31,6 +31,12 @@ public class Tarea implements Serializable {
     private Equipo equipo;
 
 
+    // Miembro del equipo que se encarga de la tarea. Si es null, está sin asignar
+    @ManyToOne
+    @JoinColumn(name = "responsable_id")
+    private Usuario responsable;
+
+
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -90,7 +96,16 @@ public class Tarea implements Serializable {
             if (equipo != null) equipo.addTarea(this);
         }
     }
-    
+
+
+    public Usuario getResponsable() {
+        return responsable;
+    }
+
+    public void setResponsable(Usuario responsable) {
+        this.responsable = responsable;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
