@@ -50,12 +50,25 @@
                     <tr>
                         <th>Tarea</th>
                         <th>Creada por</th>
+                        <th>Responsable</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="tarea : ${tareasEquipo}">
                         <td th:text="${tarea.titulo}"></td>
                         <td th:text="${tarea.usuarioNombre}"></td>
+                        <td>
+                            <form class="form-inline" method="post"
+                                  th:action="@{/equipos/{e}/tareas/{t}/responsable(e=${equipo.id},t=${tarea.id})}">
+                                <select class="form-control form-control-sm mr-2" name="responsableId">
+                                    <option value="">Sin asignar</option>
+                                    <option th:each="u : ${usuarios}" th:value="${u.id}"
+                                            th:text="${u.nombre != null ? u.nombre : u.email}"
+                                            th:selected="${u.id == tarea.responsableId}"></option>
+                                </select>
+                                <button class="btn btn-outline-secondary btn-sm" type="submit">Asignar</button>
+                            </form>
+                        </td>
                     </tr>
                     </tbody>
                 </table>
