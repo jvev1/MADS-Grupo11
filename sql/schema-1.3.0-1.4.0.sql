@@ -2,3 +2,8 @@
 -- Nueva columna bloqueado en la tabla usuarios (bloqueo de usuarios por el administrador)
 ALTER TABLE public.usuarios
 ADD COLUMN bloqueado boolean NOT NULL DEFAULT false;
+-- 011 Tareas del equipo: una tarea puede pertenecer a un equipo (null = tarea personal)
+ALTER TABLE public.tareas
+ADD COLUMN equipo_id bigint;
+ALTER TABLE public.tareas
+ADD CONSTRAINT fk_tareas_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id);
