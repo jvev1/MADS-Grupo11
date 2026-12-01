@@ -5,6 +5,8 @@ import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.ProgresoData;
+import madstodolist.model.EstadoTarea;
 import madstodolist.model.Equipo;
 import madstodolist.repository.EquipoRepository;
 import org.slf4j.Logger;
@@ -164,5 +166,32 @@ public class TareaService {
                 .sorted(Comparator.comparing(Tarea::getId))
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
+    }
+
+
+
+    // Cambia el estado de una tarea de equipo
+    @Transactional
+    public TareaData cambiarEstado(Long idTarea, EstadoTarea estado) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() == null)
+            throw new TareaServiceException("Solo se puede cambiar el estado de las tareas de equipo");
+        if (estado == null)
+            throw new TareaServiceException("El estado no puede estar vacío");
+        tarea.setEstado(estado);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Cuántas tareas del equipo están hechas sobre el total
+    @Transactional(readOnly = true)
+    public ProgresoData progresoEquipo(Long idEquipo) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe el equipo " + idEquipo));
+        int total = equipo.getTareas().size();
+        int hechas = (int) equipo.getTareas().stream()
+                .filter(tarea -> tarea.getEstado() == EstadoTarea.HECHA)
+                .count();
+        return new ProgresoData(hechas, total);
     }
 }
