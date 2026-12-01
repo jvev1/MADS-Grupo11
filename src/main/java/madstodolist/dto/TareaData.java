@@ -1,4 +1,6 @@
 package madstodolist.dto;
+import madstodolist.model.EstadoTarea;
+
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -17,6 +19,7 @@ public class TareaData implements Serializable {
 
     private Long responsableId;    // null si está sin asignar
     private String responsableNombre;
+        private EstadoTarea estado;     // PENDIENTE, EN_CURSO o HECHA
     // Getters y setters
 
     public Long getId() {
@@ -86,6 +89,13 @@ public class TareaData implements Serializable {
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)
 
+    public EstadoTarea getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoTarea estado) {
+        this.estado = estado;
+    }
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
