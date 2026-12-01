@@ -98,7 +98,7 @@ public class EquipoController {
         model.addAttribute("equiposUsuario", equipoService.equiposUsuario(idUsuario));
         model.addAttribute("esAdmin", esAdministrador(idUsuario));
         model.addAttribute("numUsuarios", numUsuarios);
-                model.addAttribute("progresoEquipos", progresoEquipos);
+        model.addAttribute("progresoEquipos", progresoEquipos);
         return "listaEquipos";
     }
 

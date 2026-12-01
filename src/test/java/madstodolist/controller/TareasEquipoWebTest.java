@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTarea;
 import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -234,5 +235,100 @@ public class TareasEquipoWebTest {
         this.mockMvc.perform(post("/equipos/" + equipoA.getId() + "/tareas/" + tareaB.getId() + "/responsable")
                         .param("responsableId", ana.getId().toString()))
                 .andExpect(status().isNotFound());
+    }
+
+
+
+    // ---- Historia 013: estado y progreso de las tareas del equipo ----
+
+    @Test
+    public void miembroCambiaEstado() throws Exception {
+        // GIVEN
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Preparar demo");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        // el POST guarda el estado y vuelve a la página del equipo
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/estado")
+                        .param("estado", "HECHA"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipo.getId()));
+
+        assertThat(tareaService.findById(tarea.getId()).getEstado()).isEqualTo(EstadoTarea.HECHA);
+    }
+
+    @Test
+    public void noMiembroNoPuedeCambiarEstado() throws Exception {
+        // GIVEN
+        // Luis no es miembro del equipo
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        UsuarioData luis = addUsuarioBD("luis@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Preparar demo");
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+
+        // WHEN, THEN
+        // recibe un 401 y el estado no cambia
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/estado")
+                        .param("estado", "HECHA"))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(tareaService.findById(tarea.getId()).getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
+    }
+
+    @Test
+    public void estadoNoValidoDevuelve400() throws Exception {
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Preparar demo");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // Un estado que no existe en el enum → 400 Bad Request
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/" + tarea.getId() + "/estado")
+                        .param("estado", "INVENTADO"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void paginaEquipoMuestraElProgreso() throws Exception {
+        // GIVEN
+        // 2 tareas, 1 hecha
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData t1 = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Tarea 1");
+        tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Tarea 2");
+        tareaService.cambiarEstado(t1.getId(), EstadoTarea.HECHA);
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("1 de 2 tareas hechas (50 %)"),
+                        containsString("Hecha"),
+                        containsString("Pendiente"))));
+    }
+
+    @Test
+    public void listadoEquiposMuestraElProgreso() throws Exception {
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana.getId());
+        TareaData t1 = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Tarea 1");
+        tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Tarea 2");
+        tareaService.cambiarEstado(t1.getId(), EstadoTarea.HECHA);
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        this.mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Progreso"),
+                        containsString("50 %"))));
     }
 }
