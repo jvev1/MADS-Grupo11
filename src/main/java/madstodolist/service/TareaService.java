@@ -16,9 +16,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import java.util.stream.Collectors;
 
@@ -193,5 +196,17 @@ public class TareaService {
                 .filter(tarea -> tarea.getEstado() == EstadoTarea.HECHA)
                 .count();
         return new ProgresoData(hechas, total);
+    }
+
+    // Tareas del equipo agrupadas por estado, en el orden de las columnas del tablero.
+    // Todas las columnas aparecen aunque estén vacías
+    @Transactional(readOnly = true)
+    public Map<EstadoTarea, List<TareaData>> tareasEquipoPorEstado(Long idEquipo) {
+        Map<EstadoTarea, List<TareaData>> columnas = new EnumMap<>(EstadoTarea.class);
+        for (EstadoTarea estado : EstadoTarea.values())
+            columnas.put(estado, new ArrayList<>());
+        for (TareaData tarea : tareasEquipo(idEquipo))
+            columnas.get(tarea.getEstado()).add(tarea);
+        return columnas;
     }
 }
