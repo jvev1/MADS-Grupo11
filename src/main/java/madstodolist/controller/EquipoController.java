@@ -2,13 +2,12 @@ package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.EquipoNotFoundException;
+import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoAutorizadoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
-import madstodolist.service.EquipoService;
-import madstodolist.service.EquipoServiceException;
-import madstodolist.service.UsuarioService;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
@@ -115,6 +114,28 @@ public class EquipoController {
         try {
             tareaService.nuevaTareaEquipo(idEquipo, idUsuario, titulo);
             flash.addFlashAttribute("mensaje", "Tarea añadida al equipo");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/responsable")
+    public String asignarResponsable(@PathVariable(value="idEquipo") Long idEquipo,
+                                     @PathVariable(value="idTarea") Long idTarea,
+                                     @RequestParam(value="responsableId", required=false) Long idResponsable,
+                                     RedirectAttributes flash) {
+        Long idUsuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        if (!equipoService.esMiembro(idEquipo, idUsuario))
+            throw new UsuarioNoAutorizadoException();
+        // La tarea tiene que existir y ser de este equipo
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || !idEquipo.equals(tarea.getEquipoId()))
+            throw new TareaNotFoundException();
+        try {
+            tareaService.asignarResponsable(idTarea, idResponsable);
+            flash.addFlashAttribute("mensaje", "Responsable actualizado");
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

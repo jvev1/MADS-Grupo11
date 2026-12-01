@@ -14,6 +14,9 @@ public class TareaData implements Serializable {
     private String usuarioNombre;  // Nombre de quien creó la tarea
     private Long equipoId;         // null si es una tarea personal
     private String equipoNombre;
+
+    private Long responsableId;    // null si está sin asignar
+    private String responsableNombre;
     // Getters y setters
 
     public Long getId() {
@@ -63,6 +66,22 @@ public class TareaData implements Serializable {
 
     public void setEquipoNombre(String equipoNombre) {
         this.equipoNombre = equipoNombre;
+    }
+
+    public Long getResponsableId() {
+        return responsableId;
+    }
+
+    public void setResponsableId(Long responsableId) {
+        this.responsableId = responsableId;
+    }
+
+    public String getResponsableNombre() {
+        return responsableNombre;
+    }
+
+    public void setResponsableNombre(String responsableNombre) {
+        this.responsableNombre = responsableNombre;
     }
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)

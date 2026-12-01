@@ -123,4 +123,97 @@ public class TareaEquipoServiceTest {
         assertThat(equipoService.esMiembro(equipo.getId(), ana)).isTrue();
         assertThat(equipoService.esMiembro(equipo.getId(), luis)).isFalse();
     }
+
+    // ---- Historia 012: asignar tareas del equipo ----
+
+    @Test
+    public void asignarResponsableMiembro() {
+        // GIVEN
+        // Un equipo con dos miembros y una tarea
+        Long ana = addUsuarioBD("ana@ua");
+        Long luis = addUsuarioBD("luis@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), luis);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Preparar demo");
+
+        // WHEN
+        // se asigna la tarea a Luis
+        tareaService.asignarResponsable(tarea.getId(), luis);
+
+        // THEN
+        // Luis es el responsable y la tiene en sus tareas asignadas
+        assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isEqualTo(luis);
+        assertThat(tareaService.tareasAsignadas(luis))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Preparar demo");
+    }
+
+    @Test
+    public void noSePuedeAsignarANoMiembro() {
+        // GIVEN
+        // Luis no pertenece al equipo
+        Long ana = addUsuarioBD("ana@ua");
+        Long luis = addUsuarioBD("luis@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Preparar demo");
+
+        // WHEN, THEN
+        assertThatThrownBy(() -> tareaService.asignarResponsable(tarea.getId(), luis))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void noSePuedeAsignarTareaPersonal() {
+        // GIVEN
+        // Una tarea personal (sin equipo)
+        Long ana = addUsuarioBD("ana@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(ana, "Personal");
+
+        // WHEN, THEN
+        assertThatThrownBy(() -> tareaService.asignarResponsable(tarea.getId(), ana))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void quitarResponsable() {
+        // GIVEN
+        // Una tarea asignada
+        Long ana = addUsuarioBD("ana@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Preparar demo");
+        tareaService.asignarResponsable(tarea.getId(), ana);
+
+        // WHEN
+        // se quita el responsable
+        tareaService.asignarResponsable(tarea.getId(), null);
+
+        // THEN
+        assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isNull();
+        assertThat(tareaService.tareasAsignadas(ana)).isEmpty();
+    }
+
+    @Test
+    public void salirDelEquipoDesasignaSusTareas() {
+        // GIVEN
+        // Luis es responsable de una tarea del equipo
+        Long ana = addUsuarioBD("ana@ua");
+        Long luis = addUsuarioBD("luis@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), luis);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Preparar demo");
+        tareaService.asignarResponsable(tarea.getId(), luis);
+
+        // WHEN
+        // Luis sale del equipo
+        equipoService.eliminarUsuarioDeEquipo(equipo.getId(), luis);
+
+        // THEN
+        // la tarea queda sin asignar
+        assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isNull();
+        assertThat(tareaService.tareasAsignadas(luis)).isEmpty();
+    }
 }
