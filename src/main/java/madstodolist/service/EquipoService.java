@@ -3,9 +3,11 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
+import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.repository.TareaRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,9 @@ public class EquipoService {
 
     @Autowired
     UsuarioRepository usuarioRepository;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     @Autowired
     private ModelMapper modelMapper;
@@ -45,6 +50,12 @@ public class EquipoService {
     @Transactional
     public void borrarEquipo(Long idEquipo) {
         Equipo equipo = getEquipoOrThrow(idEquipo);
+        // Primero se borran las tareas del equipo, para no dejar tareas huérfanas
+        // ni violar la clave ajena tareas.equipo_id
+        for (Tarea tarea : new ArrayList<>(equipo.getTareas())) {
+            tarea.getUsuario().getTareas().remove(tarea);
+            tareaRepository.delete(tarea);
+        }
         for (Usuario usuario : new ArrayList<>(equipo.getUsuarios())) {
             equipo.removeUsuario(usuario);
         }
@@ -98,6 +109,12 @@ public class EquipoService {
     public int numUsuariosEquipo(Long id) {
         Equipo equipo = getEquipoOrThrow(id);
         return equipo.getUsuarios().size();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean esMiembro(Long idEquipo, Long idUsuario) {
+        Equipo equipo = getEquipoOrThrow(idEquipo);
+        return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(idUsuario));
     }
 
 

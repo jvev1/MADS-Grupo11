@@ -25,6 +25,13 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    // Equipo al que pertenece la tarea. Si es null, es una tarea personal
+    @ManyToOne
+    @JoinColumn(name = "equipo_id")
+    private Equipo equipo;
+
+
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {}
@@ -67,9 +74,23 @@ public class Tarea implements Serializable {
             this.usuario = usuario;
             // Añade la tarea a la lista de tareas del usuario
             usuario.addTarea(this);
-        }
+        } 
     }
 
+    // Getters y setters de la relación muchos-a-uno con Equipo
+
+    public Equipo getEquipo() {
+        return equipo;
+    }
+
+    public void setEquipo(Equipo equipo) {
+        if (this.equipo != equipo) {
+            this.equipo = equipo;
+            // Añade la tarea a la lista de tareas del equipo
+            if (equipo != null) equipo.addTarea(this);
+        }
+    }
+    
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

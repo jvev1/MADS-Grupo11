@@ -5,6 +5,8 @@ import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Equipo;
+import madstodolist.repository.EquipoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import java.util.stream.Collectors;
@@ -27,6 +30,8 @@ public class TareaService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private TareaRepository tareaRepository;
+    @Autowired
+    private EquipoRepository equipoRepository;
     @Autowired
     private ModelMapper modelMapper;
 
@@ -50,7 +55,9 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
         // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
+                // Solo las tareas personales: las de equipo se ven en la página del equipo
         List<TareaData> tareas = usuario.getTareas().stream()
+                .filter(tarea -> tarea.getEquipo() == null)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
         // Ordenamos la lista por id de tarea
@@ -96,5 +103,36 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea o usuario id");
         }
         return usuario.getTareas().contains(tarea);
+    }
+
+
+
+    // Crea una tarea dentro de un equipo. Solo pueden crearla sus miembros
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idUsuario, String tituloTarea) {
+        logger.debug("Añadiendo tarea " + tituloTarea + " al equipo " + idEquipo);
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe el equipo " + idEquipo));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new TareaServiceException("No existe el usuario " + idUsuario));
+        if (!equipo.getUsuarios().contains(usuario))
+            throw new TareaServiceException("El usuario " + idUsuario + " no es miembro del equipo " + idEquipo);
+        if (tituloTarea == null || tituloTarea.trim().isEmpty())
+            throw new TareaServiceException("El título de la tarea no puede estar vacío");
+        Tarea tarea = new Tarea(usuario, tituloTarea);
+        tarea.setEquipo(equipo);
+        tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Devuelve las tareas de un equipo ordenadas por id
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasEquipo(Long idEquipo) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new TareaServiceException("No existe el equipo " + idEquipo));
+        return equipo.getTareas().stream()
+                .sorted(Comparator.comparing(Tarea::getId))
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
     }
 }
