@@ -12,3 +12,7 @@ ALTER TABLE public.tareas
 ADD COLUMN responsable_id bigint;
 ALTER TABLE public.tareas
 ADD CONSTRAINT fk_tareas_responsable FOREIGN KEY (responsable_id) REFERENCES public.usuarios(id);
+
+-- 013 Estado y progreso de las tareas del equipo: estado de cada tarea (las existentes quedan como PENDIENTE)
+ALTER TABLE public.tareas
+ADD COLUMN estado character varying(255) NOT NULL DEFAULT 'PENDIENTE';
