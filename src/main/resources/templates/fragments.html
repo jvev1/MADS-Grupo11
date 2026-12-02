@@ -10,55 +10,93 @@
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 
-<nav th:fragment="menu" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
-    <div class="container-fluid">
-        <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav">
+<!-- Barra de navegación: blanca, fija arriba, con logo, iconos y menú de usuario -->
+<nav th:fragment="menu" class="navbar navbar-expand-lg navbar-light app-navbar"
+     th:with="uri=${#httpServletRequest.requestURI}">
+    <div class="container">
+        <a class="navbar-brand" th:href="@{/about}">
+            <span class="brand-logo"><i class="bi bi-check2-square"></i></span>ToDoList
+        </a>
+        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarNav"
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Abrir menú">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="navbarNav">
 
-            <!-- izq -->
-            <ul class="navbar-nav mr-auto">
+            <!-- izquierda: secciones de la aplicación -->
+            <ul class="navbar-nav mr-auto ml-lg-4">
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
                     <a class="nav-link"
-                       th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">Tareas</a>
+                       th:classappend="${#strings.startsWith(uri, '/usuarios') or #strings.startsWith(uri, '/tareas')} ? 'active'"
+                       th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">
+                        <i class="bi bi-list-check"></i>Tareas
+                    </a>
                 </li>
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
-                    <a class="nav-link" th:href="@{/equipos}">Equipos</a>
+                    <a class="nav-link"
+                       th:classappend="${#strings.startsWith(uri, '/equipos')} ? 'active'"
+                       th:href="@{/equipos}">
+                        <i class="bi bi-people"></i>Equipos
+                    </a>
                 </li>
             </ul>
 
-            <!-- derecha -->
-            <ul class="navbar-nav">
-                <!-- Usuario logeado -->
+            <!-- derecha: usuario -->
+            <ul class="navbar-nav align-items-lg-center">
+                <!-- Usuario logeado: avatar con la inicial + desplegable -->
                 <li class="nav-item dropdown" th:if="${session.idUsuarioLogeado != null}">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-toggle="dropdown">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="menuUsuario"
+                       role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <span class="avatar mr-2"
+                              th:text="${#strings.isEmpty(session.nombreUsuarioLogeado)} ? '?' : ${#strings.substring(session.nombreUsuarioLogeado, 0, 1)}">J</span>
                         <span th:text="${session.nombreUsuarioLogeado}">Usuario</span>
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-right">
-                        <li><a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <a class="dropdown-item" th:href="@{/logout}"
-                               th:text="'Cerrar sesión ' + ${session.nombreUsuarioLogeado}">Cerrar sesión</a>
-                        </li>
-                    </ul>
+                    <div class="dropdown-menu dropdown-menu-right" aria-labelledby="menuUsuario">
+                        <a class="dropdown-item" th:href="@{/cuenta}"><i class="bi bi-person-circle"></i>Mi cuenta</a>
+                        <a class="dropdown-item" th:href="@{/about}"><i class="bi bi-info-circle"></i>Acerca de</a>
+                        <div class="dropdown-divider"></div>
+                        <a class="dropdown-item text-danger" th:href="@{/logout}">
+                            <i class="bi bi-box-arrow-right"></i><span th:text="'Cerrar sesión ' + ${session.nombreUsuarioLogeado}">Cerrar sesión</span>
+                        </a>
+                    </div>
                 </li>
 
-                <!-- no logeado -->
+                <!-- No logeado: textos Login y Registro sin iconos ni espacios (los comprueban los tests) -->
                 <li class="nav-item" th:if="${session.idUsuarioLogeado == null}">
                     <a class="nav-link" th:href="@{/login}">Login</a>
                 </li>
-                <li class="nav-item" th:if="${session.idUsuarioLogeado == null}">
-                    <a class="nav-link" th:href="@{/registro}">Registro</a>
+                <li class="nav-item ml-lg-2" th:if="${session.idUsuarioLogeado == null}">
+                    <a class="btn btn-primary btn-sm" th:href="@{/registro}">Registro</a>
                 </li>
             </ul>
 
         </div>
     </div>
 </nav>
+
+<!-- Mensajes de éxito y de error: un único bloque para toda la aplicación -->
+<div th:fragment="alertas">
+    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+        <i class="bi bi-check-circle-fill"></i><span th:text="${mensaje}"></span>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
+        <i class="bi bi-exclamation-circle-fill"></i><span th:text="${error}"></span>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+    </div>
+</div>
+
+<!-- Pie de página. OJO: sin la palabra "Tareas" ni enlaces a /equipos (lo comprueban los tests sin sesión) -->
+<footer th:fragment="footer" class="app-footer">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center">
+        <span><strong>ToDoList</strong> · versión 1.4.0</span>
+        <span>
+            <a th:href="@{/about}">Acerca de</a>
+            · MADS · Universidad de Alicante
+        </span>
+    </div>
+</footer>
 
 <div th:fragment="javascript">
     <script th:src="@{/js/jquery.min.js}"></script>
