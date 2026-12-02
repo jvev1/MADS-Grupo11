@@ -331,3 +331,34 @@ label { font-weight: 600; font-size: .85rem; color: var(--c-text-2); margin-bott
   justify-content: center;
   font-size: 1.25rem;
 }
+
+/* ---------- Detalles finales ---------- */
+.progress-mini { width: 90px; }
+
+/* Foco visible al navegar con el teclado (accesibilidad) */
+a:focus-visible, .btn:focus-visible, .kanban-card:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* Quien tenga activado "reducir movimiento" no ve animaciones */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Móvil: menú desplegado, cabeceras y tablas */
+@media (max-width: 991.98px) {
+  .app-navbar .navbar-collapse { padding: .75rem 0 .25rem; }
+  .app-navbar .dropdown-menu { box-shadow: none; border: 0; padding-left: 1rem; }
+}
+@media (max-width: 575.98px) {
+  .page-header-actions { width: 100%; }
+  .page-header-actions .btn { width: 100%; }
+  .page-header-actions .btn + .btn { margin-left: 0; margin-top: .5rem; }
+  .col-acciones { white-space: normal; }
+  .col-acciones .btn, .col-acciones form { margin: .15rem 0 .15rem .25rem; }
+  .form-actions { flex-direction: column-reverse; }
+  .form-actions .btn { width: 100%; }
+  .form-actions .btn + .btn { margin-left: 0; margin-bottom: .5rem; }
+  .app-footer .container { flex-direction: column; text-align: center; }
+}
