@@ -5,7 +5,9 @@ import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoAutorizadoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.dto.CambioEstadoData;
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.ProgresoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTarea;
@@ -15,16 +17,20 @@ import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -119,6 +125,19 @@ public class EquipoController {
             throw new EquipoNotFoundException();
         }
         return "listaMiembrosEquipo";
+    }
+
+
+    @GetMapping("/equipos/{id}/tablero")
+    public String tableroEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+        Long idUsuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        if (!equipoService.esMiembro(idEquipo, idUsuario))
+            throw new UsuarioNoAutorizadoException();
+        model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+        model.addAttribute("columnas", tareaService.tareasEquipoPorEstado(idEquipo));
+        model.addAttribute("progreso", tareaService.progresoEquipo(idEquipo));
+        return "tableroEquipo";
     }
 
     @PostMapping("/equipos/{id}/tareas/nueva")
@@ -251,5 +270,22 @@ public class EquipoController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/equipos";
+    }
+
+
+
+    // Endpoint JSON del tablero Kanban: cambia el estado de la tarea y devuelve el progreso
+    // actualizado del equipo, para que la página lo pinte sin recargar
+    @PatchMapping("/api/equipos/{idEquipo}/tareas/{idTarea}/estado")
+    @ResponseBody
+    public ProgresoData cambiarEstadoDesdeTablero(@PathVariable(value="idEquipo") Long idEquipo,
+                                                  @PathVariable(value="idTarea") Long idTarea,
+                                                  @RequestBody CambioEstadoData cambio) {
+        // Un estado que no existe en el enum hace que Spring responda 400 al leer el JSON
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
+        if (cambio.getEstado() == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Falta el estado");
+        tareaService.cambiarEstado(idTarea, cambio.getEstado());
+        return tareaService.progresoEquipo(idEquipo);
     }
 }

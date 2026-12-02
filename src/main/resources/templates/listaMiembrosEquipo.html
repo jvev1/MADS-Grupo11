@@ -45,6 +45,7 @@
             <p class="text-muted" th:unless="${esMiembro}">Únete al equipo para ver y crear sus tareas.</p>
 
             <th:block th:if="${esMiembro}">
+                <a class="btn btn-outline-primary btn-sm mb-3" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}">Ver tablero</a>
                 <div class="mb-3">
                     <small class="text-muted"
                            th:text="${progreso.hechas} + ' de ' + ${progreso.total} + ' tareas hechas (' + ${progreso.porcentaje} + ' %)'"></small>

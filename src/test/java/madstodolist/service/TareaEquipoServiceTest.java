@@ -10,6 +10,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.List;
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -293,5 +296,38 @@ public class TareaEquipoServiceTest {
 
         assertThat(progreso.getTotal()).isEqualTo(0);
         assertThat(progreso.getPorcentaje()).isEqualTo(0);
+    }
+
+
+
+    // ---- Historia 014: tablero Kanban del equipo ----
+
+    @Test
+    public void tareasEquipoPorEstadoAgrupaEnLasTresColumnas() {
+        // GIVEN
+        // 3 tareas: 1 pendiente y 2 hechas (ninguna en curso)
+        Long ana = addUsuarioBD("ana@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+        tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Pendiente 1");
+        TareaData t2 = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Hecha 1");
+        TareaData t3 = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Hecha 2");
+        tareaService.cambiarEstado(t2.getId(), EstadoTarea.HECHA);
+        tareaService.cambiarEstado(t3.getId(), EstadoTarea.HECHA);
+
+        // WHEN
+        Map<EstadoTarea, List<TareaData>> columnas = tareaService.tareasEquipoPorEstado(equipo.getId());
+
+        // THEN
+        // salen las 3 columnas en orden, también la vacía, y cada tarea en la suya
+        assertThat(columnas.keySet())
+                .containsExactly(EstadoTarea.PENDIENTE, EstadoTarea.EN_CURSO, EstadoTarea.HECHA);
+        assertThat(columnas.get(EstadoTarea.PENDIENTE))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Pendiente 1");
+        assertThat(columnas.get(EstadoTarea.EN_CURSO)).isEmpty();
+        assertThat(columnas.get(EstadoTarea.HECHA))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Hecha 1", "Hecha 2");
     }
 }
