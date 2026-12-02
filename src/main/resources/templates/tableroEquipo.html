@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Tablero del equipo')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+<link rel="stylesheet" th:href="@{/css/tablero.css}">
+
+<div class="container-fluid">
+
+    <div class="row mt-3">
+        <div class="col">
+            <h2 th:text="'Tablero del equipo ' + ${equipo.nombre}"></h2>
+            <a th:href="@{/equipos/{id}(id=${equipo.id})}">← Volver al equipo</a>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col">
+            <small class="text-muted" id="progreso-texto"
+                   th:text="${progreso.hechas} + ' de ' + ${progreso.total} + ' tareas hechas (' + ${progreso.porcentaje} + ' %)'"></small>
+            <div class="progress">
+                <div class="progress-bar bg-success" id="progreso-barra" role="progressbar"
+                     th:style="'width: ' + ${progreso.porcentaje} + '%'"></div>
+            </div>
+            <div class="alert alert-danger mt-3 d-none" id="tablero-error" role="alert"></div>
+        </div>
+    </div>
+
+    <!-- data-url: base del endpoint JSON; el JS le añade "{idTarea}/estado" -->
+    <div class="kanban mt-4" id="tablero"
+         th:attr="data-url=@{/api/equipos/{id}/tareas/(id=${equipo.id})}">
+        <div class="kanban-col" th:each="columna : ${columnas}" th:attr="data-estado=${columna.key}">
+            <h5>
+                <span th:text="${columna.key.nombre}"></span>
+                <span class="badge badge-light kanban-contador" th:text="${#lists.size(columna.value)}"></span>
+            </h5>
+            <div class="kanban-lista">
+                <div class="kanban-card" draggable="true" th:each="tarea : ${columna.value}"
+                     th:attr="data-tarea-id=${tarea.id}">
+                    <div class="kanban-titulo" th:text="${tarea.titulo}"></div>
+                    <div class="kanban-pie">
+                        <span th:text="${tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar'}"></span>
+                        <span>
+                            <button type="button" class="btn btn-light btn-sm kanban-mover" data-dir="-1"
+                                    aria-label="Mover a la columna anterior">◀</button>
+                            <button type="button" class="btn btn-light btn-sm kanban-mover" data-dir="1"
+                                    aria-label="Mover a la columna siguiente">▶</button>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+<script th:src="@{/js/tablero.js}"></script>
+
+</body>
+</html>

@@ -127,6 +127,19 @@ public class EquipoController {
         return "listaMiembrosEquipo";
     }
 
+
+    @GetMapping("/equipos/{id}/tablero")
+    public String tableroEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+        Long idUsuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        if (!equipoService.esMiembro(idEquipo, idUsuario))
+            throw new UsuarioNoAutorizadoException();
+        model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+        model.addAttribute("columnas", tareaService.tareasEquipoPorEstado(idEquipo));
+        model.addAttribute("progreso", tareaService.progresoEquipo(idEquipo));
+        return "tableroEquipo";
+    }
+
     @PostMapping("/equipos/{id}/tareas/nueva")
     public String nuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                    @RequestParam(value="titulo") String titulo,

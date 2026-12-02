@@ -1,0 +1,51 @@
+/* Tablero Kanban del equipo (historia 014) */
+.kanban {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+}
+
+@media (max-width: 768px) {
+    .kanban { grid-template-columns: 1fr; }
+}
+
+.kanban-col {
+    background: #f4f5f7;
+    border-radius: 8px;
+    padding: .75rem;
+    min-height: 300px;
+}
+
+/* Columna sobre la que se está arrastrando una tarjeta */
+.kanban-col.sobre {
+    background: #e3e8f0;
+    outline: 2px dashed #6c757d;
+}
+
+.kanban-lista { min-height: 250px; }
+
+.kanban-card {
+    background: #fff;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    padding: .6rem .75rem;
+    margin-bottom: .6rem;
+    cursor: grab;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.kanban-card.arrastrando { opacity: .5; }
+.kanban-card.guardando { opacity: .6; pointer-events: none; }
+
+.kanban-titulo {
+    font-weight: 500;
+    margin-bottom: .4rem;
+}
+
+.kanban-pie {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: .8rem;
+    color: #6c757d;
+}
