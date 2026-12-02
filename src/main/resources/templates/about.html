@@ -5,25 +5,89 @@
 
 <body>
 <div th:replace="fragments :: menu"></div>
-<div class="container-fluid">
-    <div class="container-fluid">
-        <h1>todolist-equipo-11</h1>
-        <ul>
-            <li>Desarrollada por:
-                <ul>
-                    <li>Juan Vicente Esclapez</li>
-                    <li>Juan Carlos Ponce de León</li>
-                    <li>David Mateo Iglesias</li>
-                    <li>Vsevolod Nakonechnikov</li>
-                </ul>
-            </li>
-            <li>Versión 1.3.0</li>
-            <li>Fecha de release: 18/11/2026</li>
 
-        </ul>
-    </div>
+<main class="container">
 
-</div>
+    <!-- Presentación del producto -->
+    <section class="text-center py-5">
+        <span class="brand-logo brand-logo-xl mb-3">
+            <i class="bi bi-check2-square"></i>
+        </span>
+        <h1 class="display-4 font-weight-bold mb-2">ToDoList</h1>
+        <p class="lead text-muted mx-auto mb-3 about-lead">
+            La forma sencilla de organizar tu trabajo y el de tu equipo: listas personales, equipos,
+            responsables y un tablero Kanban para ver de un vistazo cómo va todo.
+        </p>
+        <span class="badge badge-soft-accent">Versión 1.4.0</span>
+        <span class="badge badge-soft-muted">Fecha de release: diciembre de 2026</span>
+
+        <div class="mt-4" th:if="${session.idUsuarioLogeado == null}">
+            <a class="btn btn-primary" th:href="@{/registro}"><i class="bi bi-person-plus"></i>Crear cuenta gratis</a>
+            <a class="btn btn-outline-secondary ml-2" th:href="@{/login}">Iniciar sesión</a>
+        </div>
+        <div class="mt-4" th:if="${session.idUsuarioLogeado != null}">
+            <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">
+                <i class="bi bi-arrow-right"></i>Ir a mi lista
+            </a>
+        </div>
+    </section>
+
+    <!-- Funcionalidades -->
+    <section class="row">
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card h-100 p-4">
+                <div class="feature-icon mb-3"><i class="bi bi-list-check"></i></div>
+                <h3 class="h6 font-weight-bold">Tu lista personal</h3>
+                <p class="small text-muted mb-0">Crea, edita y borra lo que tienes pendiente en segundos.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card h-100 p-4">
+                <div class="feature-icon mb-3"><i class="bi bi-people"></i></div>
+                <h3 class="h6 font-weight-bold">Trabajo en equipo</h3>
+                <p class="small text-muted mb-0">Únete a equipos con sus propias tareas compartidas.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card h-100 p-4">
+                <div class="feature-icon mb-3"><i class="bi bi-person-check"></i></div>
+                <h3 class="h6 font-weight-bold">Responsables y progreso</h3>
+                <p class="small text-muted mb-0">Asigna cada tarea a alguien y sigue el porcentaje completado.</p>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3 mb-4">
+            <div class="card h-100 p-4">
+                <div class="feature-icon mb-3"><i class="bi bi-kanban"></i></div>
+                <h3 class="h6 font-weight-bold">Tablero Kanban</h3>
+                <p class="small text-muted mb-0">Arrastra las tarjetas entre columnas y el cambio se guarda al instante.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Equipo de desarrollo -->
+    <section class="card mt-2">
+        <div class="card-header">
+            <h2 class="section-title"><i class="bi bi-code-slash mr-2 text-muted"></i>Desarrollada por todolist-equipo-11</h2>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-sm-6 col-lg-3 d-flex align-items-center mb-3 mb-lg-0">
+                    <span class="avatar mr-3">JV</span><span>Juan Vicente Esclapez</span>
+                </div>
+                <div class="col-sm-6 col-lg-3 d-flex align-items-center mb-3 mb-lg-0">
+                    <span class="avatar mr-3">JC</span><span>Juan Carlos Ponce de León</span>
+                </div>
+                <div class="col-sm-6 col-lg-3 d-flex align-items-center mb-3 mb-lg-0">
+                    <span class="avatar mr-3">DM</span><span>David Mateo Iglesias</span>
+                </div>
+                <div class="col-sm-6 col-lg-3 d-flex align-items-center">
+                    <span class="avatar mr-3">VN</span><span>Vsevolod Nakonechnikov</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
 
 <div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
