@@ -3,8 +3,11 @@
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
-    <title th:text="${titulo}"></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${titulo} + ' · ToDoList'"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 
 <nav th:fragment="menu" class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
