@@ -1,24 +1,41 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Editar tarea')"></head>
 
 <body>
-<div class="container-fluid">
+<div th:replace="fragments :: menu"></div>
 
-    <h2 th:text="'Modificación de la tarea ' + ${tarea.getId()}"></h2>
+<main class="container">
+    <div class="form-card mx-auto">
 
-    <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
-        <div class="col-6">
-        <div class="form-group">
-            <label for="titulo">Título de la tarea:</label>
-            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+        <div class="page-header">
+            <div>
+                <div class="breadcrumb-mini">
+                    <a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}"><i class="bi bi-arrow-left"></i> Mis tareas</a>
+                </div>
+                <h1>Editar tarea</h1>
+                <p>Cambia el título y guarda los cambios.</p>
+            </div>
         </div>
-        <button class="btn btn-primary" type="submit">Modificar tarea</button>
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
+                    <div class="form-group mb-0">
+                        <label for="titulo">Título de la tarea</label>
+                        <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text" autofocus/>
+                    </div>
+                    <div class="form-actions">
+                        <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i>Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </form>
-</div>
+
+    </div>
+</main>
 
 <div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
