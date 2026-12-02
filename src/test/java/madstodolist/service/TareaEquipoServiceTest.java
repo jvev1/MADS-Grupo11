@@ -1,8 +1,10 @@
 package madstodolist.service;
 
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.ProgresoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTarea;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -215,5 +217,81 @@ public class TareaEquipoServiceTest {
         // la tarea queda sin asignar
         assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isNull();
         assertThat(tareaService.tareasAsignadas(luis)).isEmpty();
+    }
+
+
+
+    // ---- Historia 013: estado y progreso de las tareas del equipo ----
+
+    @Test
+    public void tareaNuevaDelEquipoEmpiezaPendiente() {
+        Long ana = addUsuarioBD("ana@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Preparar demo");
+
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTarea.PENDIENTE);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaDeEquipo() {
+        // GIVEN
+        // Una tarea del equipo recién creada (pendiente)
+        Long ana = addUsuarioBD("ana@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Preparar demo");
+
+        // WHEN
+        tareaService.cambiarEstado(tarea.getId(), EstadoTarea.EN_CURSO);
+
+        // THEN
+        // el cambio queda guardado en la BD
+        assertThat(tareaService.findById(tarea.getId()).getEstado()).isEqualTo(EstadoTarea.EN_CURSO);
+    }
+
+    @Test
+    public void noSePuedeCambiarEstadoDeTareaPersonal() {
+        Long ana = addUsuarioBD("ana@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(ana, "Personal");
+
+        assertThatThrownBy(() -> tareaService.cambiarEstado(tarea.getId(), EstadoTarea.HECHA))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void progresoEquipoCuentaLasTareasHechas() {
+        // GIVEN
+        // 4 tareas: 1 hecha, 1 en curso y 2 pendientes
+        Long ana = addUsuarioBD("ana@ua");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), ana);
+        TareaData t1 = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Tarea 1");
+        TareaData t2 = tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Tarea 2");
+        tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Tarea 3");
+        tareaService.nuevaTareaEquipo(equipo.getId(), ana, "Tarea 4");
+        tareaService.cambiarEstado(t1.getId(), EstadoTarea.HECHA);
+        tareaService.cambiarEstado(t2.getId(), EstadoTarea.EN_CURSO);
+
+        // WHEN
+        ProgresoData progreso = tareaService.progresoEquipo(equipo.getId());
+
+        // THEN
+        // solo cuentan las hechas: 1 de 4 = 25 %
+        assertThat(progreso.getHechas()).isEqualTo(1);
+        assertThat(progreso.getTotal()).isEqualTo(4);
+        assertThat(progreso.getPorcentaje()).isEqualTo(25);
+    }
+
+    @Test
+    public void progresoEquipoSinTareasEsCero() {
+        // Un equipo sin tareas no debe dividir entre cero
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A");
+
+        ProgresoData progreso = tareaService.progresoEquipo(equipo.getId());
+
+        assertThat(progreso.getTotal()).isEqualTo(0);
+        assertThat(progreso.getPorcentaje()).isEqualTo(0);
     }
 }

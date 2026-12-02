@@ -37,6 +37,11 @@ public class Tarea implements Serializable {
     private Usuario responsable;
 
 
+    // Estado de la tarea. Se guarda como texto (PENDIENTE, EN_CURSO, HECHA)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EstadoTarea estado = EstadoTarea.PENDIENTE;
+
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -104,6 +109,15 @@ public class Tarea implements Serializable {
 
     public void setResponsable(Usuario responsable) {
         this.responsable = responsable;
+    }
+
+
+    public EstadoTarea getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoTarea estado) {
+        this.estado = estado;
     }
 
     @Override

@@ -23,6 +23,7 @@
                     <th>Descripción</th>
                     <th>Acción</th>
                     <th>Miembros</th>
+                    <th>Progreso</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -46,6 +47,7 @@
                         </th:block>
                     </td>
                     <td th:text="${numUsuarios[equipo.id]}"></td>
+                    <td th:text="${progresoEquipos[equipo.id]} + ' %'"></td>
                 </tr>
                 </tbody>
             </table>

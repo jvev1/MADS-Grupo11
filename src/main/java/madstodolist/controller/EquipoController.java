@@ -8,6 +8,7 @@ import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTarea;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
@@ -70,22 +71,38 @@ public class EquipoController {
         }
     }
 
+
+    // Comprueba que el usuario logeado es miembro del equipo y que la tarea pertenece a ese equipo.
+    // Lanza 401 si no es miembro y 404 si la tarea no existe o es de otro equipo
+    private void comprobarMiembroYTareaDelEquipo(Long idEquipo, Long idTarea) {
+        Long idUsuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        if (!equipoService.esMiembro(idEquipo, idUsuario))
+            throw new UsuarioNoAutorizadoException();
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || !idEquipo.equals(tarea.getEquipoId()))
+            throw new TareaNotFoundException();
+    }
+
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
         Long idUsuario = comprobarUsuarioLogeado();
         List<EquipoData> equipos = equipoService.findAllOrdenadoPorNombre();
         Map<Long,Integer> numUsuarios = new HashMap<>();
+        Map<Long,Integer> progresoEquipos = new HashMap<>();
         for(EquipoData equipo : equipos){
             numUsuarios.put(equipo.getId(),equipoService.numUsuariosEquipo(equipo.getId()));
+            progresoEquipos.put(equipo.getId(), tareaService.progresoEquipo(equipo.getId()).getPorcentaje());
         }
         model.addAttribute("equipos", equipos);
         model.addAttribute("equiposUsuario", equipoService.equiposUsuario(idUsuario));
         model.addAttribute("esAdmin", esAdministrador(idUsuario));
         model.addAttribute("numUsuarios", numUsuarios);
+        model.addAttribute("progresoEquipos", progresoEquipos);
         return "listaEquipos";
     }
 
-        @GetMapping("/equipos/{id}")
+    @GetMapping("/equipos/{id}")
     public String miembrosEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
         Long idUsuario = comprobarUsuarioLogeado();
         try {
@@ -94,8 +111,10 @@ public class EquipoController {
             // Solo los miembros ven las tareas del equipo
             boolean esMiembro = equipoService.esMiembro(idEquipo, idUsuario);
             model.addAttribute("esMiembro", esMiembro);
-            if (esMiembro)
+            if (esMiembro) {
                 model.addAttribute("tareasEquipo", tareaService.tareasEquipo(idEquipo));
+                model.addAttribute("progreso", tareaService.progresoEquipo(idEquipo));
+            }
         } catch (EquipoServiceException e) {
             throw new EquipoNotFoundException();
         }
@@ -125,20 +144,25 @@ public class EquipoController {
                                      @PathVariable(value="idTarea") Long idTarea,
                                      @RequestParam(value="responsableId", required=false) Long idResponsable,
                                      RedirectAttributes flash) {
-        Long idUsuario = comprobarUsuarioLogeado();
-        comprobarEquipoExiste(idEquipo);
-        if (!equipoService.esMiembro(idEquipo, idUsuario))
-            throw new UsuarioNoAutorizadoException();
-        // La tarea tiene que existir y ser de este equipo
-        TareaData tarea = tareaService.findById(idTarea);
-        if (tarea == null || !idEquipo.equals(tarea.getEquipoId()))
-            throw new TareaNotFoundException();
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
         try {
             tareaService.asignarResponsable(idTarea, idResponsable);
             flash.addFlashAttribute("mensaje", "Responsable actualizado");
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/estado")
+    public String cambiarEstadoTarea(@PathVariable(value="idEquipo") Long idEquipo,
+                                     @PathVariable(value="idTarea") Long idTarea,
+                                     @RequestParam(value="estado") EstadoTarea estado,
+                                     RedirectAttributes flash) {
+        // Si "estado" no es PENDIENTE, EN_CURSO o HECHA, Spring responde 400 antes de entrar aquí
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
+        tareaService.cambiarEstado(idTarea, estado);
+        flash.addFlashAttribute("mensaje", "Estado actualizado");
         return "redirect:/equipos/" + idEquipo;
     }
 
