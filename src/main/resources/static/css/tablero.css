@@ -1,45 +1,80 @@
-/* Tablero Kanban del equipo (historia 014) */
+/* Tablero Kanban del equipo (historia 014). Usa las variables de app.css */
 .kanban {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
+    gap: 1.25rem;
+    align-items: start;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767.98px) {
     .kanban { grid-template-columns: 1fr; }
 }
 
 .kanban-col {
-    background: #f4f5f7;
-    border-radius: 8px;
-    padding: .75rem;
-    min-height: 300px;
+    background: var(--c-surface-2);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius);
+    padding: .9rem;
+    transition: background .15s ease, border-color .15s ease;
 }
 
 /* Columna sobre la que se está arrastrando una tarjeta */
 .kanban-col.sobre {
-    background: #e3e8f0;
-    outline: 2px dashed #6c757d;
+    background: var(--c-accent-soft);
+    border-color: var(--c-accent);
+    border-style: dashed;
 }
 
-.kanban-lista { min-height: 250px; }
+.kanban-cabecera {
+    display: flex;
+    align-items: center;
+    margin-bottom: .9rem;
+    padding: 0 .15rem;
+}
+.kanban-nombre { font-weight: 700; font-size: .9rem; }
+.kanban-punto {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: .5rem;
+    background: var(--c-muted);
+}
+.kanban-punto-EN_CURSO { background: var(--c-accent); }
+.kanban-punto-HECHA { background: var(--c-success); }
+.kanban-contador {
+    margin-left: auto;
+    min-width: 1.6rem;
+    text-align: center;
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--c-muted);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-pill);
+    padding: .1rem .5rem;
+}
+
+.kanban-lista { min-height: 280px; }
 
 .kanban-card {
-    background: #fff;
-    border: 1px solid #dee2e6;
-    border-radius: 6px;
-    padding: .6rem .75rem;
-    margin-bottom: .6rem;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    padding: .8rem .9rem;
+    margin-bottom: .65rem;
     cursor: grab;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow .15s ease, transform .15s ease;
 }
-
-.kanban-card.arrastrando { opacity: .5; }
+.kanban-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.kanban-card:active { cursor: grabbing; }
+.kanban-card.arrastrando { opacity: .45; transform: rotate(1.5deg); }
 .kanban-card.guardando { opacity: .6; pointer-events: none; }
 
 .kanban-titulo {
-    font-weight: 500;
-    margin-bottom: .4rem;
+    font-weight: 600;
+    margin-bottom: .6rem;
+    word-break: break-word;
 }
 
 .kanban-pie {
@@ -47,5 +82,10 @@
     justify-content: space-between;
     align-items: center;
     font-size: .8rem;
-    color: #6c757d;
+    color: var(--c-muted);
 }
+.kanban-botones { flex-shrink: 0; margin-left: .5rem; }
+.kanban-mover { color: var(--c-muted); background: transparent; border: 1px solid transparent; }
+.kanban-mover:hover { color: var(--c-accent); background: var(--c-accent-soft); }
+
+.avatar-sm { width: 22px; height: 22px; font-size: .7rem; }

@@ -5,45 +5,58 @@
 
 <body>
 <div th:replace="fragments :: menu"></div>
-<div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2>Listado de usuarios</h2>
+<main class="container">
+
+    <div class="page-header">
+        <div>
+            <h1>Usuarios</h1>
+            <p>Panel de administración: consulta los usuarios registrados y gestiona su acceso.</p>
         </div>
     </div>
 
-    <div class="row mt-3" th:if="${error != null}">
-        <div class="col">
-            <div class="alert alert-danger" th:text="${error}"></div>
-        </div>
-    </div>
+    <div th:replace="fragments :: alertas"></div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <table class="table table-striped">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="section-title"><i class="bi bi-shield-lock mr-2 text-muted"></i>Listado de usuarios</h2>
+            <span class="badge badge-soft-muted" th:text="${#lists.size(usuarios)}">0</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
                 <thead>
                 <tr>
-                    <th>Id</th>
-                    <th>Email</th>
-                    <th>Descripción</th>
+                    <th>Usuario</th>
                     <th>Estado</th>
-                    <th>Acceso</th>
+                    <th class="col-acciones">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="usuario: ${usuarios}">
-                    <td th:text="${usuario.id}"></td>
-                    <td th:text="${usuario.email}"></td>
-                    <td><a class="btn btn-primary btn-xs" th:href="@{/registrados/{id}(id=${usuario.id})}">Ver descripción</a></td>
                     <td>
-                        <span class="badge badge-danger bg-danger" th:if="${usuario.bloqueado}">Bloqueado</span>
-                        <span class="badge badge-success bg-success" th:unless="${usuario.bloqueado}">Activo</span>
+                        <div class="d-flex align-items-center">
+                            <span class="avatar mr-3"
+                                  th:text="${#strings.isEmpty(usuario.nombre)} ? ${#strings.substring(usuario.email, 0, 1)} : ${#strings.substring(usuario.nombre, 0, 1)}">A</span>
+                            <div class="text-truncate">
+                                <div class="font-weight-bold">
+                                    <span th:text="${#strings.isEmpty(usuario.nombre)} ? 'Sin nombre' : ${usuario.nombre}"></span>
+                                    <span class="badge badge-soft-accent ml-1" th:if="${usuario.admin}">Admin</span>
+                                </div>
+                                <div class="small text-muted" th:text="${usuario.email}"></div>
+                            </div>
+                        </div>
                     </td>
                     <td>
+                        <span class="badge badge-soft-danger" th:if="${usuario.bloqueado}"><i class="bi bi-lock-fill mr-1"></i>Bloqueado</span>
+                        <span class="badge badge-soft-success" th:unless="${usuario.bloqueado}"><i class="bi bi-check-circle-fill mr-1"></i>Activo</span>
+                    </td>
+                    <td class="col-acciones">
+                        <a class="btn btn-outline-secondary btn-sm" th:href="@{/registrados/{id}(id=${usuario.id})}">
+                            <i class="bi bi-eye"></i>Ver descripción
+                        </a>
                         <form th:unless="${usuario.admin}" method="post" th:action="@{/registrados/{id}/bloqueo(id=${usuario.id})}">
-                            <button type="submit" class="btn btn-xs"
-                                    th:classappend="${usuario.bloqueado} ? 'btn-success' : 'btn-danger'"
+                            <button type="submit" class="btn btn-sm"
+                                    th:classappend="${usuario.bloqueado} ? 'btn-outline-success' : 'btn-outline-danger'"
                                     th:text="${usuario.bloqueado} ? 'Habilitar' : 'Bloquear'"></button>
                         </form>
                     </td>
@@ -52,8 +65,10 @@
             </table>
         </div>
     </div>
-</div>
 
+</main>
+
+<div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
 
 </body>

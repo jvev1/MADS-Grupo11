@@ -1,88 +1,128 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Mis tareas')"></head>
 
 <body>
 <div th:replace="fragments :: menu"></div>
-<div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2 th:text="'Listado de tareas de ' + ${usuario.nombre}"></h2>
+<main class="container">
+
+    <!-- Cabecera: título a la izquierda, acción principal a la derecha -->
+    <div class="page-header">
+        <div>
+            <h1>Mis tareas</h1>
+            <p th:text="'Hola, ' + ${usuario.nombre} + '. Esto es lo que tienes entre manos.'">Hola.</p>
+        </div>
+        <div class="page-header-actions">
+            <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <i class="bi bi-plus-lg"></i>Nueva tarea
+            </a>
         </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <div class="alert alert-info" th:if="${#lists.isEmpty(tareas)}">
-                No tienes tareas todavía. Pulsa "Nueva tarea" para crear una.
-            </div>
+    <div th:replace="fragments :: alertas"></div>
 
-            <table class="table table-striped">
+    <!-- Resumen -->
+    <div class="row">
+        <div class="col-6 col-md-3 mb-4">
+            <div class="card stat-card">
+                <div class="stat-label">Personales</div>
+                <div class="stat-value" th:text="${#lists.size(tareas)}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-4">
+            <div class="card stat-card">
+                <div class="stat-label">De mis equipos</div>
+                <div class="stat-value" th:text="${#lists.size(tareasAsignadas)}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tareas personales -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="section-title"><i class="bi bi-person mr-2 text-muted"></i>Tareas personales</h2>
+            <span class="badge badge-soft-muted" th:text="${#lists.size(tareas)}">0</span>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(tareas)}">
+            <div class="empty-icon"><i class="bi bi-clipboard-check"></i></div>
+            <h3>No tienes tareas todavía</h3>
+            <p class="mb-3">Pulsa "Nueva tarea" para crear la primera.</p>
+            <a class="btn btn-outline-primary btn-sm" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <i class="bi bi-plus-lg"></i>Crear tarea
+            </a>
+        </div>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(tareas)}">
+            <table class="table table-hover">
                 <thead>
                 <tr>
-                    <th>Id</th>
                     <th>Tarea</th>
-                    <th>Acción</th>
+                    <th class="col-acciones">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="tarea: ${tareas}">
-                    <td th:text="${tarea.id}"></td>
-                    <td th:text="${tarea.titulo}"></td>
-                    <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"/>editar</a>
-                        <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
-                           th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                    <td>
+                        <i class="bi bi-circle text-muted mr-2"></i><span th:text="${tarea.titulo}"></span>
+                    </td>
+                    <td class="col-acciones">
+                        <a class="btn btn-outline-secondary btn-sm btn-icon" title="Editar" aria-label="Editar"
+                           th:href="@{/tareas/{id}/editar(id=${tarea.id})}"><i class="bi bi-pencil"></i></a>
+                        <button class="btn btn-outline-danger btn-sm" type="button"
+                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">Borrar</button>
                     </td>
                 </tr>
                 </tbody>
             </table>
-
-            <th:block th:unless="${#lists.isEmpty(tareasAsignadas)}">
-                <h3 class="mt-4">Asignadas a mí</h3>
-                <table class="table table-hover">
-                    <thead>
-                    <tr>
-                        <th>Tarea</th>
-                        <th>Equipo</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="tarea : ${tareasAsignadas}">
-                        <td th:text="${tarea.titulo}"></td>
-                        <td><a th:href="@{/equipos/{id}(id=${tarea.equipoId})}" th:text="${tarea.equipoNombre}"></a></td>
-                    </tr>
-                    </tbody>
-                </table>
-            </th:block>
-
-            <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
-            <a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
     </div>
-    <div class="row mt-2">
-        <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
+
+    <!-- Tareas de equipo asignadas al usuario (historia 012) -->
+    <div class="card" th:unless="${#lists.isEmpty(tareasAsignadas)}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="section-title"><i class="bi bi-people mr-2 text-muted"></i>Asignadas a mí</h2>
+            <span class="badge badge-soft-accent" th:text="${#lists.size(tareasAsignadas)}">0</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Tarea</th>
+                    <th>Equipo</th>
+                    <th>Estado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="tarea : ${tareasAsignadas}">
+                    <td th:text="${tarea.titulo}"></td>
+                    <td>
+                        <a th:href="@{/equipos/{id}(id=${tarea.equipoId})}">
+                            <i class="bi bi-people mr-1"></i><span th:text="${tarea.equipoNombre}"></span>
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${tarea.estado.name() == 'HECHA'} ? 'badge-soft-success' : (${tarea.estado.name() == 'EN_CURSO'} ? 'badge-soft-accent' : 'badge-soft-muted')"
+                              th:text="${tarea.estado.nombre}">Pendiente</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
         </div>
     </div>
-</div>
 
+</main>
 
-</div>
-
+<div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
-
 <script type="text/javascript">
     function del(urlBorrar) {
-        if (confirm('¿Estás seguro/a de que quieres borrar la tarea?')) {
+        if (confirm('¿Seguro que quieres borrar la tarea?')) {
             fetch(urlBorrar, {
                 method: 'DELETE'
             }).then((res) => location.reload());
