@@ -48,7 +48,11 @@
             <div class="kanban-lista">
                 <article class="kanban-card" draggable="true" th:each="tarea : ${columna.value}"
                          th:attr="data-tarea-id=${tarea.id}">
-                    <div class="kanban-titulo" th:text="${tarea.titulo}"></div>
+                    <div class="kanban-titulo">
+                        <span th:text="${tarea.titulo}"></span>
+                        <!-- 016: etiqueta de prioridad -->
+                        <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                    </div>
                     <div class="kanban-pie">
                         <span class="d-flex align-items-center text-truncate">
                             <span class="avatar avatar-sm mr-2"
