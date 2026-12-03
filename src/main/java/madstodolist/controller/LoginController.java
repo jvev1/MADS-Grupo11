@@ -1,5 +1,9 @@
 package madstodolist.controller;
 
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.util.Collections;
+import java.util.Map;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.LoginData;
 import madstodolist.dto.RegistroData;
@@ -79,6 +83,14 @@ public class LoginController {
         }
         model.addAttribute("captchaPregunta", captchaService.generar(session));
         return "formLogin";
+    }
+
+    // Devuelve una pregunta de captcha nueva (la usa el botón de refrescar del login).
+    // La respuesta correcta queda guardada en la sesión, nunca viaja al navegador
+    @GetMapping("/captcha")
+    @ResponseBody
+    public Map<String, String> nuevoCaptcha(HttpSession session) {
+        return Collections.singletonMap("pregunta", captchaService.generar(session));
     }
 
     @GetMapping("/registro")

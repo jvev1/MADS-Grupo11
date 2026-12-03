@@ -1,5 +1,6 @@
 package madstodolist.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -110,5 +111,16 @@ public class CaptchaLoginWebTest {
                         .param("password", "12345678"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("La respuesta del captcha no es correcta")));
+    }
+    @Test
+    public void captchaDevuelveUnaPreguntaNuevaYGuardaLaRespuesta() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+
+        this.mockMvc.perform(get("/captcha").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pregunta", containsString("¿Cuánto es")));
+
+        // La respuesta se guarda en la sesión para comprobarla después
+        assertThat(session.getAttribute("captchaRespuesta")).isNotNull();
     }
 }
