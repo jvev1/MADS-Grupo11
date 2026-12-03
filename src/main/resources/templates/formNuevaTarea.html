@@ -27,6 +27,14 @@
                         <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"
                                placeholder="Ej.: Preparar la presentación" autofocus/>
                     </div>
+                    <!-- 016: desplegable de prioridad (por defecto Media) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="prioridad">Prioridad</label>
+                        <select class="custom-select" id="prioridad" th:field="*{prioridad}">
+                            <option th:each="p : ${T(madstodolist.model.PrioridadTarea).values()}"
+                                    th:value="${p}" th:text="${p.nombre}"></option>
+                        </select>
+                    </div>
                     <div class="form-actions">
                         <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
                         <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Crear tarea</button>

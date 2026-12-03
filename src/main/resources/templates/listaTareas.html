@@ -67,6 +67,8 @@
                 <tr th:each="tarea: ${tareas}">
                     <td>
                         <i class="bi bi-circle text-muted mr-2"></i><span th:text="${tarea.titulo}"></span>
+                        <!-- 016: etiqueta de prioridad con su color -->
+                        <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
                     </td>
                     <td class="col-acciones">
                         <a class="btn btn-outline-secondary btn-sm btn-icon" title="Editar" aria-label="Editar"
@@ -97,7 +99,11 @@
                 </thead>
                 <tbody>
                 <tr th:each="tarea : ${tareasAsignadas}">
-                    <td th:text="${tarea.titulo}"></td>
+                    <td>
+                        <span th:text="${tarea.titulo}"></span>
+                        <!-- 016: etiqueta de prioridad -->
+                        <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                    </td>
                     <td>
                         <a th:href="@{/equipos/{id}(id=${tarea.equipoId})}">
                             <i class="bi bi-people mr-1"></i><span th:text="${tarea.equipoNombre}"></span>

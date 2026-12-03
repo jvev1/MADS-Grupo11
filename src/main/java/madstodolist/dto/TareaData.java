@@ -1,5 +1,6 @@
 package madstodolist.dto;
 import madstodolist.model.EstadoTarea;
+import madstodolist.model.PrioridadTarea;
 
 
 import java.io.Serializable;
@@ -20,6 +21,7 @@ public class TareaData implements Serializable {
     private Long responsableId;    // null si está sin asignar
     private String responsableNombre;
         private EstadoTarea estado;     // PENDIENTE, EN_CURSO o HECHA
+    private PrioridadTarea prioridad; // 016: ALTA, MEDIA o BAJA
     // Getters y setters
 
     public Long getId() {
@@ -95,6 +97,14 @@ public class TareaData implements Serializable {
 
     public void setEstado(EstadoTarea estado) {
         this.estado = estado;
+    }
+
+    public PrioridadTarea getPrioridad() {
+        return prioridad;
+    }
+
+    public void setPrioridad(PrioridadTarea prioridad) {
+        this.prioridad = prioridad;
     }
     @Override
     public boolean equals(Object o) {

@@ -70,7 +70,11 @@
                             <tbody>
                             <tr th:each="tarea : ${tareasEquipo}">
                                 <td>
-                                    <div class="font-weight-bold" th:text="${tarea.titulo}"></div>
+                                    <div class="font-weight-bold">
+                                        <span th:text="${tarea.titulo}"></span>
+                                        <!-- 016: etiqueta de prioridad -->
+                                        <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                                    </div>
                                     <div class="small text-muted" th:text="'Creada por ' + ${tarea.usuarioNombre}"></div>
                                 </td>
                                 <td>

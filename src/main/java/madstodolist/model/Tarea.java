@@ -42,6 +42,11 @@ public class Tarea implements Serializable {
     @Column(nullable = false)
     private EstadoTarea estado = EstadoTarea.PENDIENTE;
 
+    // 016: prioridad de la tarea. Se guarda como texto (ALTA, MEDIA, BAJA); por defecto MEDIA
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PrioridadTarea prioridad = PrioridadTarea.MEDIA;
+
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -118,6 +123,14 @@ public class Tarea implements Serializable {
 
     public void setEstado(EstadoTarea estado) {
         this.estado = estado;
+    }
+
+    public PrioridadTarea getPrioridad() {
+        return prioridad;
+    }
+
+    public void setPrioridad(PrioridadTarea prioridad) {
+        this.prioridad = prioridad;
     }
 
     @Override

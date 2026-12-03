@@ -16,3 +16,7 @@ ADD CONSTRAINT fk_tareas_responsable FOREIGN KEY (responsable_id) REFERENCES pub
 -- 013 Estado y progreso de las tareas del equipo: estado de cada tarea (las existentes quedan como PENDIENTE)
 ALTER TABLE public.tareas
 ADD COLUMN estado character varying(255) NOT NULL DEFAULT 'PENDIENTE';
+
+-- 016 Prioridad de las tareas: ALTA, MEDIA o BAJA (las existentes quedan como MEDIA)
+ALTER TABLE public.tareas
+ADD COLUMN prioridad character varying(255) NOT NULL DEFAULT 'MEDIA';

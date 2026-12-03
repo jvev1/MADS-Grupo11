@@ -15,7 +15,7 @@
                     <a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}"><i class="bi bi-arrow-left"></i> Mis tareas</a>
                 </div>
                 <h1>Editar tarea</h1>
-                <p>Cambia el título y guarda los cambios.</p>
+                <p>Cambia el título o la prioridad y guarda los cambios.</p>
             </div>
         </div>
 
@@ -25,6 +25,14 @@
                     <div class="form-group mb-0">
                         <label for="titulo">Título de la tarea</label>
                         <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text" autofocus/>
+                    </div>
+                    <!-- 016: desplegable de prioridad (por defecto Media) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="prioridad">Prioridad</label>
+                        <select class="custom-select" id="prioridad" th:field="*{prioridad}">
+                            <option th:each="p : ${T(madstodolist.model.PrioridadTarea).values()}"
+                                    th:value="${p}" th:text="${p.nombre}"></option>
+                        </select>
                     </div>
                     <div class="form-actions">
                         <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>

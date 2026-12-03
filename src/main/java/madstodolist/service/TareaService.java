@@ -7,6 +7,7 @@ import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.ProgresoData;
 import madstodolist.model.EstadoTarea;
+import madstodolist.model.PrioridadTarea;
 import madstodolist.model.Equipo;
 import madstodolist.repository.EquipoRepository;
 import org.slf4j.Logger;
@@ -40,14 +41,22 @@ public class TareaService {
     @Autowired
     private ModelMapper modelMapper;
 
+    // Crea una tarea con la prioridad por defecto (MEDIA). Se mantiene para no romper el código existente
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
+        return nuevaTareaUsuario(idUsuario, tituloTarea, PrioridadTarea.MEDIA);
+    }
+
+    // 016: crea una tarea con la prioridad indicada (si llega null, MEDIA)
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, PrioridadTarea prioridad) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
         Tarea tarea = new Tarea(usuario, tituloTarea);
+        tarea.setPrioridad(prioridad != null ? prioridad : PrioridadTarea.MEDIA);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
@@ -78,14 +87,22 @@ public class TareaService {
         else return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Cambia solo el título y deja la prioridad como estaba
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo) {
+        return modificaTarea(idTarea, nuevoTitulo, null);
+    }
+
+    // 016: cambia el título y la prioridad (si la prioridad llega null, no se toca)
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, PrioridadTarea nuevaPrioridad) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         tarea.setTitulo(nuevoTitulo);
+        if (nuevaPrioridad != null) tarea.setPrioridad(nuevaPrioridad);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
