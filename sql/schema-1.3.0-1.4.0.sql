@@ -20,3 +20,9 @@ ADD COLUMN estado character varying(255) NOT NULL DEFAULT 'PENDIENTE';
 -- 016 Prioridad de las tareas: ALTA, MEDIA o BAJA (las existentes quedan como MEDIA)
 ALTER TABLE public.tareas
 ADD COLUMN prioridad character varying(255) NOT NULL DEFAULT 'MEDIA';
+
+-- 025 Responsable del equipo: quien lo crea (null = equipo antiguo, lo gestiona el administrador)
+ALTER TABLE public.equipos
+ADD COLUMN responsable_id bigint;
+ALTER TABLE public.equipos
+ADD CONSTRAINT fk_equipos_responsable FOREIGN KEY (responsable_id) REFERENCES public.usuarios(id);

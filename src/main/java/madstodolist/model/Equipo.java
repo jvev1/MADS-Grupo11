@@ -33,6 +33,10 @@ public class Equipo implements Serializable {
     @OneToMany(mappedBy = "equipo")
     Set<Tarea> tareas = new HashSet<>();
 
+    @ManyToOne
+    @JoinColumn(name = "responsable_id")
+    private Usuario responsable;
+
     public Equipo() {}
 
     public Equipo(String nombre) {
@@ -68,6 +72,14 @@ public class Equipo implements Serializable {
         return usuarios;
     }
 
+
+    public Usuario getResponsable() {
+        return responsable;
+    }
+
+    public void setResponsable(Usuario responsable) {
+        this.responsable = responsable;
+    }
 
     public Set<Tarea> getTareas() {
         return tareas;
