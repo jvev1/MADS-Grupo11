@@ -22,6 +22,7 @@ public class TareaData implements Serializable {
     private String responsableNombre;
         private EstadoTarea estado;     // PENDIENTE, EN_CURSO o HECHA
     private PrioridadTarea prioridad; // 016: ALTA, MEDIA o BAJA
+    private boolean destacada;        // 017: true si tiene la estrella marcada
     // Getters y setters
 
     public Long getId() {
@@ -105,6 +106,14 @@ public class TareaData implements Serializable {
 
     public void setPrioridad(PrioridadTarea prioridad) {
         this.prioridad = prioridad;
+    }
+
+    public boolean isDestacada() {
+        return destacada;
+    }
+
+    public void setDestacada(boolean destacada) {
+        this.destacada = destacada;
     }
     @Override
     public boolean equals(Object o) {

@@ -74,9 +74,20 @@ public class TareaService {
                 .filter(tarea -> tarea.getEquipo() == null)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
-        // Ordenamos la lista por id de tarea
-        Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
+        // 017: primero las destacadas y, dentro de cada grupo, por id (orden de creación)
+        tareas.sort(Comparator.comparing((TareaData t) -> !t.isDestacada())
+                .thenComparing(TareaData::getId));
         return tareas;
+    }
+
+    // 017: marca la tarea como destacada o, si ya lo estaba, la desmarca (como un interruptor)
+    @Transactional
+    public TareaData cambiarDestacada(Long idTarea) {
+        logger.debug("Cambiando destacada de la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        tarea.setDestacada(!tarea.isDestacada());
+        return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional(readOnly = true)

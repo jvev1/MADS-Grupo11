@@ -20,3 +20,7 @@ ADD COLUMN estado character varying(255) NOT NULL DEFAULT 'PENDIENTE';
 -- 016 Prioridad de las tareas: ALTA, MEDIA o BAJA (las existentes quedan como MEDIA)
 ALTER TABLE public.tareas
 ADD COLUMN prioridad character varying(255) NOT NULL DEFAULT 'MEDIA';
+
+-- 017 Destacar tareas: marca de la estrella (las existentes quedan sin destacar)
+ALTER TABLE public.tareas
+ADD COLUMN destacada boolean NOT NULL DEFAULT false;
