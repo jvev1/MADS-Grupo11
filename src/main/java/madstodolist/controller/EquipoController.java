@@ -118,6 +118,7 @@ public class EquipoController {
         model.addAttribute("equipos", equipos);
         model.addAttribute("equiposUsuario", equipoService.equiposUsuario(idUsuario));
         model.addAttribute("esAdmin", esAdmin);
+        model.addAttribute("idUsuario", idUsuario);
         model.addAttribute("equiposGestionables", equiposGestionables);
         model.addAttribute("numUsuarios", numUsuarios);
         model.addAttribute("progresoEquipos", progresoEquipos);

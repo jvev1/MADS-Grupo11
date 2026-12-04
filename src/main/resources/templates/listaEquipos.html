@@ -47,6 +47,7 @@
                     <td>
                         <a class="font-weight-bold" th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="${equipo.nombre}"></a>
                         <span class="badge badge-soft-accent ml-1" th:if="${equiposUsuario.contains(equipo)}">Miembro</span>
+                        <span class="badge badge-soft-success ml-1" th:if="${equipo.responsableId == idUsuario}">Responsable</span>
                         <div class="small text-muted" th:if="${!#strings.isEmpty(equipo.descripcion)}"
                              th:text="${equipo.descripcion}"></div>
                     </td>
@@ -65,13 +66,16 @@
                               th:action="@{/equipos/{id}/unirme(id=${equipo.id})}">
                             <button class="btn btn-outline-success btn-sm" type="submit"><i class="bi bi-person-plus"></i>Unirme</button>
                         </form>
-                        <form th:if="${equiposUsuario.contains(equipo)}" method="post"
+                        <!-- 025: el responsable no puede salir de su equipo -->
+                        <form th:if="${equiposUsuario.contains(equipo) and equipo.responsableId != idUsuario}" method="post"
                               th:action="@{/equipos/{id}/salir(id=${equipo.id})}">
                             <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-box-arrow-right"></i>Salir</button>
                         </form>
+                        <!-- 025: editan el admin y el responsable del equipo; borrar sigue siendo solo del admin -->
+                        <a class="btn btn-outline-secondary btn-sm btn-icon ml-1" title="Editar" aria-label="Editar"
+                           th:if="${equiposGestionables.contains(equipo.id)}"
+                           th:href="@{/equipos/{id}/editar(id=${equipo.id})}"><i class="bi bi-pencil"></i></a>
                         <th:block th:if="${esAdmin}">
-                            <a class="btn btn-outline-secondary btn-sm btn-icon ml-1" title="Editar" aria-label="Editar"
-                               th:href="@{/equipos/{id}/editar(id=${equipo.id})}"><i class="bi bi-pencil"></i></a>
                             <button class="btn btn-outline-danger btn-sm ml-1" type="button"
                                     th:onclick="'del(\'/equipos/' + ${equipo.id} + '\')'">Borrar</button>
                         </th:block>

@@ -18,8 +18,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -290,5 +292,90 @@ public class ResponsableEquipoWebTest {
         this.mockMvc.perform(get("/equipos"))
                 .andExpect(model().attribute("equiposGestionables",
                         containsInAnyOrder(propio.getId(), ajeno.getId(), antiguo.getId())));
+    }
+
+    @Test
+    public void paginaEquipoMuestraResponsableYBotonesAlResponsable() throws Exception {
+        // GIVEN
+        UsuarioData responsable = addUsuarioBD("resp@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, responsable.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(responsable.getId());
+
+        // WHEN, THEN
+        // Se indica el responsable, puede editar y expulsar al miembro, pero no a sí mismo
+        String urlEquipo = "/equipos/" + equipo.getId();
+        this.mockMvc.perform(get(urlEquipo))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Responsable del equipo:"),
+                        containsString("resp@umh.es"),
+                        containsString(">Responsable</span>"),
+                        containsString("Editar equipo"),
+                        containsString("action=\"" + urlEquipo + "/miembros/" + miembro.getId() + "/expulsar\""),
+                        not(containsString("action=\"" + urlEquipo + "/miembros/" + responsable.getId() + "/expulsar\"")))));
+    }
+
+    @Test
+    public void paginaEquipoNoMuestraBotonesDeGestionAUnMiembro() throws Exception {
+        // GIVEN
+        UsuarioData responsable = addUsuarioBD("resp@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, responsable.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembro.getId());
+
+        // WHEN, THEN
+        // Ve quién es el responsable, pero no puede editar ni expulsar
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Responsable del equipo:"),
+                        not(containsString("Editar equipo")),
+                        not(containsString("/expulsar")))));
+    }
+
+    @Test
+    public void paginaEquipoSinResponsableLoIndica() throws Exception {
+        // GIVEN
+        // Un equipo antiguo con un miembro, visto por el admin
+        UsuarioData admin = addAdminBD("admin@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        EquipoData antiguo = equipoService.crearEquipo("Proyecto antiguo");
+        equipoService.añadirUsuarioAEquipo(antiguo.getId(), miembro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(admin.getId());
+
+        // WHEN, THEN
+        // El admin puede editar y expulsar
+        this.mockMvc.perform(get("/equipos/" + antiguo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Sin responsable (lo gestiona el administrador)"),
+                        not(containsString(">Responsable</span>")),
+                        containsString("Editar equipo"),
+                        containsString("/miembros/" + miembro.getId() + "/expulsar"))));
+    }
+
+    @Test
+    public void listadoEquiposMuestraEditarSoloEnLosGestionablesYOcultaSalirAlResponsable() throws Exception {
+        // GIVEN
+        // El usuario es responsable de un equipo y miembro normal de otro
+        UsuarioData usuario = addUsuarioBD("user@umh.es");
+        UsuarioData otro = addUsuarioBD("otro@umh.es");
+        EquipoData propio = equipoService.crearEquipo("Proyecto 1", null, usuario.getId());
+        EquipoData ajeno = equipoService.crearEquipo("Proyecto 2", null, otro.getId());
+        equipoService.añadirUsuarioAEquipo(ajeno.getId(), usuario.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString(">Responsable</span>"),
+                        containsString("/equipos/" + propio.getId() + "/editar"),
+                        not(containsString("/equipos/" + ajeno.getId() + "/editar")),
+                        not(containsString("/equipos/" + propio.getId() + "/salir")),
+                        containsString("/equipos/" + ajeno.getId() + "/salir"))));
     }
 }
