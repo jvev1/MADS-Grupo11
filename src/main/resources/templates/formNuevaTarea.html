@@ -35,6 +35,18 @@
                                     th:value="${p}" th:text="${p.nombre}"></option>
                         </select>
                     </div>
+                    <!-- 019: desplegable de categoría. "Sin categoría" envía un valor vacío (null) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="categoriaId">Categoría</label>
+                        <select class="custom-select" id="categoriaId" th:field="*{categoriaId}">
+                            <option value="">Sin categoría</option>
+                            <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
+                        </select>
+                        <small class="form-text text-muted" th:if="${#lists.isEmpty(categorias)}">
+                            Aún no tienes categorías. Puedes crearlas en
+                            <a th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>.
+                        </small>
+                    </div>
                     <div class="form-actions">
                         <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
                         <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Crear tarea</button>

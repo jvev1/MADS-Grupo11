@@ -90,6 +90,13 @@ public class TareaService {
     //  - orden: "prioridad" (alta > media > baja), "alfabetico" o cualquier otro valor (destacadas primero)
     @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto, PrioridadTarea prioridad, String orden) {
+        return buscarTareasUsuario(idUsuario, texto, prioridad, null, orden);
+    }
+
+    // 019: igual que el anterior, y además idCategoria: si no es null, solo las tareas de esa categoría
+    @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto, PrioridadTarea prioridad,
+                                               Long idCategoria, String orden) {
         // Partimos del listado normal, que ya viene con las destacadas primero
         List<TareaData> tareas = allTareasUsuario(idUsuario);
         String buscado = texto == null ? "" : texto.trim().toLowerCase();
@@ -97,6 +104,7 @@ public class TareaService {
         List<TareaData> resultado = tareas.stream()
                 .filter(tarea -> buscado.isEmpty() || tarea.getTitulo().toLowerCase().contains(buscado))
                 .filter(tarea -> prioridad == null || tarea.getPrioridad() == prioridad)
+                .filter(tarea -> idCategoria == null || idCategoria.equals(tarea.getCategoriaId()))
                 .collect(Collectors.toList());
 
         if ("prioridad".equals(orden)) {
