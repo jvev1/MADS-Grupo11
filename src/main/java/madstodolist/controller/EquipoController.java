@@ -35,6 +35,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller
 public class EquipoController {
@@ -69,6 +71,13 @@ public class EquipoController {
             throw new UsuarioNoAutorizadoException();
     }
 
+    private void comprobarPuedeGestionar(Long idEquipo) {
+        Long idUsuario = comprobarUsuarioLogeado();
+        comprobarEquipoExiste(idEquipo);
+        if (!esAdministrador(idUsuario) && !equipoService.esResponsable(idEquipo, idUsuario))
+            throw new UsuarioNoAutorizadoException();
+    }
+
     private void comprobarEquipoExiste(Long idEquipo) {
         try {
             equipoService.recuperarEquipo(idEquipo);
@@ -100,9 +109,16 @@ public class EquipoController {
             numUsuarios.put(equipo.getId(),equipoService.numUsuariosEquipo(equipo.getId()));
             progresoEquipos.put(equipo.getId(), tareaService.progresoEquipo(equipo.getId()).getPorcentaje());
         }
+        boolean esAdmin = esAdministrador(idUsuario);
+        // Equipos que el usuario puede gestionar: todos si es admin; si no, de los que es responsable
+        Set<Long> equiposGestionables = equipos.stream()
+                .filter(equipo -> esAdmin || idUsuario.equals(equipo.getResponsableId()))
+                .map(EquipoData::getId)
+                .collect(Collectors.toSet());
         model.addAttribute("equipos", equipos);
         model.addAttribute("equiposUsuario", equipoService.equiposUsuario(idUsuario));
-        model.addAttribute("esAdmin", esAdministrador(idUsuario));
+        model.addAttribute("esAdmin", esAdmin);
+        model.addAttribute("equiposGestionables", equiposGestionables);
         model.addAttribute("numUsuarios", numUsuarios);
         model.addAttribute("progresoEquipos", progresoEquipos);
         return "listaEquipos";
@@ -114,6 +130,11 @@ public class EquipoController {
         try {
             model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
             model.addAttribute("usuarios", equipoService.usuariosEquipo(idEquipo));
+            // Responsable del equipo (null en los equipos antiguos) y permisos del usuario logeado
+            boolean esResponsable = equipoService.esResponsable(idEquipo, idUsuario);
+            model.addAttribute("responsable", equipoService.responsableEquipo(idEquipo));
+            model.addAttribute("esResponsable", esResponsable);
+            model.addAttribute("puedeGestionar", esResponsable || esAdministrador(idUsuario));
             // Solo los miembros ven las tareas del equipo
             boolean esMiembro = equipoService.esMiembro(idEquipo, idUsuario);
             model.addAttribute("esMiembro", esMiembro);
@@ -193,9 +214,10 @@ public class EquipoController {
 
     @PostMapping("/equipos/nuevo")
     public String nuevoEquipo(@ModelAttribute EquipoData equipoData, RedirectAttributes flash) {
-        comprobarUsuarioLogeado();
+        Long idUsuario = comprobarUsuarioLogeado();
         try {
-            equipoService.crearEquipo(equipoData.getNombre(), equipoData.getDescripcion());
+            // Quien crea el equipo queda como miembro y responsable
+            equipoService.crearEquipo(equipoData.getNombre(), equipoData.getDescripcion(), idUsuario);
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/nuevo";
@@ -207,7 +229,7 @@ public class EquipoController {
     @GetMapping("/equipos/{id}/editar")
     public String formEditarEquipo(@PathVariable(value="id") Long idEquipo, @ModelAttribute EquipoData equipoData,
                                    Model model) {
-        comprobarUsuarioAdministrador();
+        comprobarPuedeGestionar(idEquipo);
         try {
             EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
             model.addAttribute("equipo", equipo);
@@ -222,8 +244,7 @@ public class EquipoController {
     @PostMapping("/equipos/{id}/editar")
     public String grabarEquipoModificado(@PathVariable(value="id") Long idEquipo, @ModelAttribute EquipoData equipoData,
                                          RedirectAttributes flash) {
-        comprobarUsuarioAdministrador();
-        comprobarEquipoExiste(idEquipo);
+        comprobarPuedeGestionar(idEquipo);
         try {
             equipoService.modificarEquipo(idEquipo, equipoData.getNombre(), equipoData.getDescripcion());
         } catch (EquipoServiceException e) {
@@ -272,7 +293,20 @@ public class EquipoController {
         return "redirect:/equipos";
     }
 
-
+    // El responsable (o el admin) expulsa a un miembro. Sus tareas del equipo quedan sin asignar
+    @PostMapping("/equipos/{id}/miembros/{idUsuario}/expulsar")
+    public String expulsarMiembro(@PathVariable(value="id") Long idEquipo,
+                                  @PathVariable(value="idUsuario") Long idMiembro,
+                                  RedirectAttributes flash) {
+        comprobarPuedeGestionar(idEquipo);
+        try {
+            equipoService.eliminarUsuarioDeEquipo(idEquipo, idMiembro);
+            flash.addFlashAttribute("mensaje", "Miembro expulsado del equipo");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
 
     // Endpoint JSON del tablero Kanban: cambia el estado de la tarea y devuelve el progreso
     // actualizado del equipo, para que la página lo pinte sin recargar
