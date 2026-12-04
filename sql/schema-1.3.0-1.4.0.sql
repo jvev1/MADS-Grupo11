@@ -24,3 +24,17 @@ ADD COLUMN prioridad character varying(255) NOT NULL DEFAULT 'MEDIA';
 -- 017 Destacar tareas: marca de la estrella (las existentes quedan sin destacar)
 ALTER TABLE public.tareas
 ADD COLUMN destacada boolean NOT NULL DEFAULT false;
+
+-- 019 Categorías personalizadas con color: tabla de categorías de cada usuario
+-- y categoría (opcional) de cada tarea. Las tareas existentes quedan sin categoría
+CREATE TABLE public.categorias (
+    id bigserial PRIMARY KEY,
+    color character varying(255) NOT NULL,
+    nombre character varying(255) NOT NULL,
+    usuario_id bigint NOT NULL,
+    CONSTRAINT fk_categorias_usuario FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
+ALTER TABLE public.tareas
+ADD COLUMN categoria_id bigint;
+ALTER TABLE public.tareas
+ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (categoria_id) REFERENCES public.categorias(id);

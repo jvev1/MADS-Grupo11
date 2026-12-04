@@ -29,7 +29,7 @@
             <ul class="navbar-nav mr-auto ml-lg-4">
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
                     <a class="nav-link"
-                       th:classappend="${#strings.startsWith(uri, '/usuarios') or #strings.startsWith(uri, '/tareas')} ? 'active'"
+                       th:classappend="${(#strings.startsWith(uri, '/usuarios') and !#strings.contains(uri, '/categorias')) or #strings.startsWith(uri, '/tareas')} ? 'active'"
                        th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">
                         <i class="bi bi-list-check"></i>Tareas
                     </a>
@@ -39,6 +39,14 @@
                        th:classappend="${#strings.startsWith(uri, '/equipos')} ? 'active'"
                        th:href="@{/equipos}">
                         <i class="bi bi-people"></i>Equipos
+                    </a>
+                </li>
+                <!-- 019: enlace a "Mis categorías" -->
+                <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
+                    <a class="nav-link"
+                       th:classappend="${#strings.contains(uri, '/categorias')} ? 'active'"
+                       th:href="@{/usuarios/{id}/categorias(id=${session.idUsuarioLogeado})}">
+                        <i class="bi bi-tags"></i>Categorías
                     </a>
                 </li>
             </ul>
@@ -85,6 +93,18 @@
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <i class="bi bi-exclamation-circle-fill"></i><span th:text="${error}"></span>
         <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+    </div>
+</div>
+
+<!-- 019: paleta de colores de las categorías, como botones de opción (radio) con una muestra
+     de cada color. 'elegido' es el color marcado. Se usa en Mis categorías y en Editar categoría -->
+<div th:fragment="paletaColores (elegido)" class="form-group mb-0">
+    <span class="d-block mb-2 font-weight-bold small">Color</span>
+    <div class="paleta-colores" role="radiogroup" aria-label="Color de la categoría">
+        <label class="color-opcion" th:each="c : ${T(madstodolist.model.ColorCategoria).values()}" th:title="${c.nombre}">
+            <input type="radio" name="color" th:value="${c}" th:checked="${c == elegido}" th:attr="aria-label=${c.nombre}"/>
+            <span class="color-muestra" th:style="'background-color:' + ${c.hex}"></span>
+        </label>
     </div>
 </div>
 

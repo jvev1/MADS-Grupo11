@@ -15,7 +15,7 @@
                     <a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}"><i class="bi bi-arrow-left"></i> Mis tareas</a>
                 </div>
                 <h1>Editar tarea</h1>
-                <p>Cambia el título o la prioridad y guarda los cambios.</p>
+                <p>Cambia el título, la prioridad o la categoría y guarda los cambios.</p>
             </div>
         </div>
 
@@ -33,6 +33,18 @@
                             <option th:each="p : ${T(madstodolist.model.PrioridadTarea).values()}"
                                     th:value="${p}" th:text="${p.nombre}"></option>
                         </select>
+                    </div>
+                    <!-- 019: desplegable de categoría. "Sin categoría" envía un valor vacío (null) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="categoriaId">Categoría</label>
+                        <select class="custom-select" id="categoriaId" th:field="*{categoriaId}">
+                            <option value="">Sin categoría</option>
+                            <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
+                        </select>
+                        <small class="form-text text-muted" th:if="${#lists.isEmpty(categorias)}">
+                            Aún no tienes categorías. Puedes crearlas en
+                            <a th:href="@{/usuarios/{id}/categorias(id=${tarea.usuarioId})}">Mis categorías</a>.
+                        </small>
                     </div>
                     <div class="form-actions">
                         <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>

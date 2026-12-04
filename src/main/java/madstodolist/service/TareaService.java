@@ -9,6 +9,8 @@ import madstodolist.dto.ProgresoData;
 import madstodolist.model.EstadoTarea;
 import madstodolist.model.PrioridadTarea;
 import madstodolist.model.Equipo;
+import madstodolist.model.Categoria;
+import madstodolist.repository.CategoriaRepository;
 import madstodolist.repository.EquipoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +42,8 @@ public class TareaService {
     private EquipoRepository equipoRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private CategoriaRepository categoriaRepository;
 
     // Crea una tarea con la prioridad por defecto (MEDIA). Se mantiene para no romper el código existente
     @Transactional
@@ -86,6 +90,13 @@ public class TareaService {
     //  - orden: "prioridad" (alta > media > baja), "alfabetico" o cualquier otro valor (destacadas primero)
     @Transactional(readOnly = true)
     public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto, PrioridadTarea prioridad, String orden) {
+        return buscarTareasUsuario(idUsuario, texto, prioridad, null, orden);
+    }
+
+    // 019: igual que el anterior, y además idCategoria: si no es null, solo las tareas de esa categoría
+    @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto, PrioridadTarea prioridad,
+                                               Long idCategoria, String orden) {
         // Partimos del listado normal, que ya viene con las destacadas primero
         List<TareaData> tareas = allTareasUsuario(idUsuario);
         String buscado = texto == null ? "" : texto.trim().toLowerCase();
@@ -93,6 +104,7 @@ public class TareaService {
         List<TareaData> resultado = tareas.stream()
                 .filter(tarea -> buscado.isEmpty() || tarea.getTitulo().toLowerCase().contains(buscado))
                 .filter(tarea -> prioridad == null || tarea.getPrioridad() == prioridad)
+                .filter(tarea -> idCategoria == null || idCategoria.equals(tarea.getCategoriaId()))
                 .collect(Collectors.toList());
 
         if ("prioridad".equals(orden)) {
@@ -103,6 +115,24 @@ public class TareaService {
                     .thenComparing(TareaData::getId));
         }
         return resultado;
+    }
+
+    // 019: pone a la tarea la categoría indicada, o se la quita si idCategoria es null.
+    // La categoría tiene que ser del mismo usuario que la tarea
+    @Transactional
+    public TareaData asignarCategoria(Long idTarea, Long idCategoria) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (idCategoria == null) {
+            tarea.setCategoria(null);
+        } else {
+            Categoria categoria = categoriaRepository.findById(idCategoria)
+                    .orElseThrow(() -> new TareaServiceException("No existe la categoría " + idCategoria));
+            if (!categoria.getUsuario().getId().equals(tarea.getUsuario().getId()))
+                throw new TareaServiceException("La categoría no pertenece al usuario de la tarea");
+            tarea.setCategoria(categoria);
+        }
+        return modelMapper.map(tarea, TareaData.class);
     }
 
     // 017: marca la tarea como destacada o, si ya lo estaba, la desmarca (como un interruptor)

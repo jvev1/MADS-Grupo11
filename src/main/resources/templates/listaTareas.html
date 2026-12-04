@@ -51,11 +51,11 @@
         <form class="card-body border-bottom py-3" method="get" th:if="${totalTareas > 0}"
               th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
             <div class="form-row align-items-center">
-                <div class="col-12 col-md-5 mb-2 mb-md-0">
+                <div class="col-12 mb-2">
                     <input type="search" class="form-control form-control-sm" name="q" th:value="${q}"
                            placeholder="Buscar por título" aria-label="Buscar por título">
                 </div>
-                <div class="col-6 col-md-3 mb-2 mb-md-0">
+                <div class="col-6 col-md mb-2 mb-md-0">
                     <!-- Al cambiar el desplegable se envía el formulario sin pulsar el botón -->
                     <select class="custom-select custom-select-sm" name="prioridad" aria-label="Filtrar por prioridad"
                             onchange="this.form.submit()">
@@ -64,7 +64,16 @@
                                 th:value="${p}" th:text="${p.nombre}" th:selected="${p == prioridadFiltro}"></option>
                     </select>
                 </div>
-                <div class="col-6 col-md-3 mb-2 mb-md-0">
+                <!-- 019: filtro por categoría (solo si el usuario tiene alguna) -->
+                <div class="col-6 col-md mb-2 mb-md-0" th:unless="${#lists.isEmpty(categorias)}">
+                    <select class="custom-select custom-select-sm" name="categoria" aria-label="Filtrar por categoría"
+                            onchange="this.form.submit()">
+                        <option value="">Todas las categorías</option>
+                        <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"
+                                th:selected="${c.id == categoriaFiltro}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md mb-2 mb-md-0">
                     <select class="custom-select custom-select-sm" name="orden" aria-label="Ordenar"
                             onchange="this.form.submit()">
                         <option value="">Destacadas primero</option>
@@ -72,7 +81,7 @@
                         <option value="alfabetico" th:selected="${orden == 'alfabetico'}">Alfabético</option>
                     </select>
                 </div>
-                <div class="col-12 col-md-1">
+                <div class="col-6 col-md-auto">
                     <button type="submit" class="btn btn-outline-secondary btn-sm btn-block" title="Buscar" aria-label="Buscar">
                         <i class="bi bi-search"></i>
                     </button>
@@ -116,6 +125,8 @@
                         <i class="bi bi-circle text-muted mr-2"></i><span th:text="${tarea.titulo}"></span>
                         <!-- 016: etiqueta de prioridad con su color -->
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
+                        <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
                     </td>
                     <td class="col-acciones">
                         <!-- 017: estrella para destacar la tarea (rellena y amarilla si ya lo está) -->
@@ -159,6 +170,8 @@
                         <span th:text="${tarea.titulo}"></span>
                         <!-- 016: etiqueta de prioridad -->
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
+                        <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
                     </td>
                     <td>
                         <a th:href="@{/equipos/{id}(id=${tarea.equipoId})}">

@@ -1,4 +1,5 @@
 package madstodolist.dto;
+import madstodolist.model.ColorCategoria;
 import madstodolist.model.EstadoTarea;
 import madstodolist.model.PrioridadTarea;
 
@@ -23,6 +24,11 @@ public class TareaData implements Serializable {
         private EstadoTarea estado;     // PENDIENTE, EN_CURSO o HECHA
     private PrioridadTarea prioridad; // 016: ALTA, MEDIA o BAJA
     private boolean destacada;        // 017: true si tiene la estrella marcada
+    // 019: datos de la categoría (todos null si la tarea no tiene). ModelMapper los rellena
+    // desde tarea.categoria.id, tarea.categoria.nombre y tarea.categoria.color
+    private Long categoriaId;
+    private String categoriaNombre;
+    private ColorCategoria categoriaColor;
     // Getters y setters
 
     public Long getId() {
@@ -114,6 +120,30 @@ public class TareaData implements Serializable {
 
     public void setDestacada(boolean destacada) {
         this.destacada = destacada;
+    }
+
+    public Long getCategoriaId() {
+        return categoriaId;
+    }
+
+    public void setCategoriaId(Long categoriaId) {
+        this.categoriaId = categoriaId;
+    }
+
+    public String getCategoriaNombre() {
+        return categoriaNombre;
+    }
+
+    public void setCategoriaNombre(String categoriaNombre) {
+        this.categoriaNombre = categoriaNombre;
+    }
+
+    public ColorCategoria getCategoriaColor() {
+        return categoriaColor;
+    }
+
+    public void setCategoriaColor(ColorCategoria categoriaColor) {
+        this.categoriaColor = categoriaColor;
     }
     @Override
     public boolean equals(Object o) {
