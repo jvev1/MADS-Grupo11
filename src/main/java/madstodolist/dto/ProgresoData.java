@@ -1,6 +1,6 @@
 package madstodolist.dto;
 
-// Progreso de las tareas de un equipo: cuántas están hechas sobre el total
+// Progreso de las tareas de un equipo (o, desde la historia 020, de un usuario): cuántas están hechas sobre el total
 public class ProgresoData {
 
     private final int hechas;
@@ -19,7 +19,7 @@ public class ProgresoData {
         return total;
     }
 
-    // Porcentaje entero (redondeado hacia abajo). 0 si el equipo no tiene tareas
+    // Porcentaje entero (redondeado hacia abajo). 0 si no hay tareas
     public int getPorcentaje() {
         return total == 0 ? 0 : hechas * 100 / total;
     }
