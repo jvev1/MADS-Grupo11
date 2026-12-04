@@ -61,15 +61,29 @@ public class TareaController {
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
 
+    // 018: los filtros llegan opcionalmente en la URL: ?q=texto&prioridad=ALTA&orden=prioridad
     @GetMapping("/usuarios/{id}/tareas")
-    public String listadoTareas(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+    public String listadoTareas(@PathVariable(value="id") Long idUsuario,
+                                @RequestParam(name = "q", required = false) String q,
+                                @RequestParam(name = "prioridad", required = false) PrioridadTarea prioridad,
+                                @RequestParam(name = "orden", required = false) String orden,
+                                Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> tareas = tareaService.buscarTareasUsuario(idUsuario, q, prioridad, orden);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
+        // 018: total sin filtrar, para distinguir "no tienes tareas" de "ninguna coincide"
+        model.addAttribute("totalTareas", tareaService.allTareasUsuario(idUsuario).size());
+        // 018: devolvemos los filtros a la página para que el formulario los conserve
+        model.addAttribute("q", q);
+        model.addAttribute("prioridadFiltro", prioridad);
+        model.addAttribute("orden", orden);
+        boolean hayFiltros = (q != null && !q.trim().isEmpty()) || prioridad != null
+                || (orden != null && !orden.isEmpty());
+        model.addAttribute("hayFiltros", hayFiltros);
                 model.addAttribute("tareasAsignadas", tareaService.tareasAsignadas(idUsuario));
         return "listaTareas";
     }

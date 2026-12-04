@@ -80,6 +80,31 @@ public class TareaService {
         return tareas;
     }
 
+    // 018: tareas personales del usuario filtradas y ordenadas.
+    //  - texto: si no está vacío, solo las tareas cuyo título lo contiene (sin distinguir mayúsculas)
+    //  - prioridad: si no es null, solo las tareas de esa prioridad
+    //  - orden: "prioridad" (alta > media > baja), "alfabetico" o cualquier otro valor (destacadas primero)
+    @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto, PrioridadTarea prioridad, String orden) {
+        // Partimos del listado normal, que ya viene con las destacadas primero
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+        String buscado = texto == null ? "" : texto.trim().toLowerCase();
+
+        List<TareaData> resultado = tareas.stream()
+                .filter(tarea -> buscado.isEmpty() || tarea.getTitulo().toLowerCase().contains(buscado))
+                .filter(tarea -> prioridad == null || tarea.getPrioridad() == prioridad)
+                .collect(Collectors.toList());
+
+        if ("prioridad".equals(orden)) {
+            // El enum se compara por su orden de declaración: ALTA, MEDIA, BAJA
+            resultado.sort(Comparator.comparing(TareaData::getPrioridad).thenComparing(TareaData::getId));
+        } else if ("alfabetico".equals(orden)) {
+            resultado.sort(Comparator.comparing(TareaData::getTitulo, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(TareaData::getId));
+        }
+        return resultado;
+    }
+
     // 017: marca la tarea como destacada o, si ya lo estaba, la desmarca (como un interruptor)
     @Transactional
     public TareaData cambiarDestacada(Long idTarea) {

@@ -28,7 +28,8 @@
         <div class="col-6 col-md-3 mb-4">
             <div class="card stat-card">
                 <div class="stat-label">Personales</div>
-                <div class="stat-value" th:text="${#lists.size(tareas)}">0</div>
+                <!-- 018: total de tareas, aunque haya filtros -->
+                <div class="stat-value" th:text="${totalTareas}">0</div>
             </div>
         </div>
         <div class="col-6 col-md-3 mb-4">
@@ -46,7 +47,53 @@
             <span class="badge badge-soft-muted" th:text="${#lists.size(tareas)}">0</span>
         </div>
 
-        <div class="empty-state" th:if="${#lists.isEmpty(tareas)}">
+        <!-- 018: barra de búsqueda, filtro y orden. Formulario GET: los filtros van en la URL y se mantienen al recargar -->
+        <form class="card-body border-bottom py-3" method="get" th:if="${totalTareas > 0}"
+              th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+            <div class="form-row align-items-center">
+                <div class="col-12 col-md-5 mb-2 mb-md-0">
+                    <input type="search" class="form-control form-control-sm" name="q" th:value="${q}"
+                           placeholder="Buscar por título" aria-label="Buscar por título">
+                </div>
+                <div class="col-6 col-md-3 mb-2 mb-md-0">
+                    <!-- Al cambiar el desplegable se envía el formulario sin pulsar el botón -->
+                    <select class="custom-select custom-select-sm" name="prioridad" aria-label="Filtrar por prioridad"
+                            onchange="this.form.submit()">
+                        <option value="">Todas las prioridades</option>
+                        <option th:each="p : ${T(madstodolist.model.PrioridadTarea).values()}"
+                                th:value="${p}" th:text="${p.nombre}" th:selected="${p == prioridadFiltro}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-3 mb-2 mb-md-0">
+                    <select class="custom-select custom-select-sm" name="orden" aria-label="Ordenar"
+                            onchange="this.form.submit()">
+                        <option value="">Destacadas primero</option>
+                        <option value="prioridad" th:selected="${orden == 'prioridad'}">Por prioridad</option>
+                        <option value="alfabetico" th:selected="${orden == 'alfabetico'}">Alfabético</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-1">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm btn-block" title="Buscar" aria-label="Buscar">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Enlace a la URL sin parámetros: quita todos los filtros -->
+            <div class="mt-2 text-right" th:if="${hayFiltros}">
+                <a class="small" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                    <i class="bi bi-x-circle mr-1"></i>Limpiar filtros
+                </a>
+            </div>
+        </form>
+
+        <!-- 018: hay tareas, pero ninguna cumple los filtros -->
+        <div class="empty-state" th:if="${totalTareas > 0 and #lists.isEmpty(tareas)}">
+            <div class="empty-icon"><i class="bi bi-search"></i></div>
+            <h3>No hay tareas que coincidan</h3>
+            <p class="mb-0">Prueba con otra búsqueda o limpia los filtros.</p>
+        </div>
+
+        <div class="empty-state" th:if="${totalTareas == 0}">
             <div class="empty-icon"><i class="bi bi-clipboard-check"></i></div>
             <h3>No tienes tareas todavía</h3>
             <p class="mb-3">Pulsa "Nueva tarea" para crear la primera.</p>
