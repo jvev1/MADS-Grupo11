@@ -269,6 +269,30 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    // 020: marca una tarea personal como hecha o, si ya lo estaba, la vuelve a pendiente.
+    // Las tareas de equipo no: su estado se cambia en el tablero del equipo (historia 013)
+    @Transactional
+    public TareaData cambiarHecha(Long idTarea) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() != null)
+            throw new TareaServiceException("Las tareas de equipo cambian de estado en el tablero del equipo");
+        tarea.setEstado(tarea.getEstado() == EstadoTarea.HECHA ? EstadoTarea.PENDIENTE : EstadoTarea.HECHA);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // 020: progreso del usuario: sus tareas personales más las de equipo asignadas a él
+    // (las dos listas de "Mis tareas"), contando cuántas están hechas
+    @Transactional(readOnly = true)
+    public ProgresoData progresoUsuario(Long idUsuario) {
+        List<TareaData> tareas = new ArrayList<>(allTareasUsuario(idUsuario));
+        tareas.addAll(tareasAsignadas(idUsuario));
+        int hechas = (int) tareas.stream()
+                .filter(tarea -> tarea.getEstado() == EstadoTarea.HECHA)
+                .count();
+        return new ProgresoData(hechas, tareas.size());
+    }
+
     // Cuántas tareas del equipo están hechas sobre el total
     @Transactional(readOnly = true)
     public ProgresoData progresoEquipo(Long idEquipo) {

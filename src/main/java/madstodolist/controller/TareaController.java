@@ -9,6 +9,7 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.PrioridadTarea;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -108,6 +109,7 @@ public class TareaController {
                 || (orden != null && !orden.isEmpty());
         model.addAttribute("hayFiltros", hayFiltros);
                 model.addAttribute("tareasAsignadas", tareaService.tareasAsignadas(idUsuario));
+        model.addAttribute("progreso", tareaService.progresoUsuario(idUsuario)); // 020: barra de progreso
         return "listaTareas";
     }
 
@@ -163,6 +165,26 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         tareaService.cambiarDestacada(idTarea);
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    // 020: casilla de una tarea personal. La marca como hecha o la vuelve a pendiente.
+    // Solo el propietario puede hacerlo (si no, comprobarUsuarioLogeado lanza el error 401)
+    @PostMapping("/tareas/{id}/hecha")
+    public String cambiarHecha(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        try {
+            tareaService.cambiarHecha(idTarea);
+        } catch (TareaServiceException e) {
+            // Una tarea de equipo: su estado se cambia en el tablero
+            flash.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 

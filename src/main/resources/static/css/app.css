@@ -357,6 +357,12 @@ a:focus-visible, .btn:focus-visible, .kanban-card:focus-visible {
 .color-opcion input:checked + .color-muestra { box-shadow: 0 0 0 3px var(--c-surface), 0 0 0 5px var(--c-text); }
 .color-opcion input:focus-visible + .color-muestra { box-shadow: 0 0 0 3px var(--c-surface), 0 0 0 5px var(--c-accent); }
 
+/* 020: casilla de tarea hecha y título tachado de las tareas hechas */
+.casilla-hecha { line-height: 1; vertical-align: baseline; }
+.casilla-hecha .bi { font-size: 1.05rem; margin-right: 0; }
+.casilla-hecha:hover .bi-circle { color: var(--c-success) !important; }
+.tarea-hecha { text-decoration: line-through; color: var(--c-muted); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
