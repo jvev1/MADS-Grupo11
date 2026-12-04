@@ -96,6 +96,8 @@ public class BloqueoUsuarioWebTest {
         usuarioService.cambiarBloqueo(usuario.getId(), true);
 
         this.mockMvc.perform(post("/login")
+                        .sessionAttr("captchaRespuesta", 7)
+                        .param("captcha", "7")
                         .param("eMail", "user@umh.es")
                         .param("password", "123"))
                 .andExpect(status().isOk())
@@ -109,6 +111,8 @@ public class BloqueoUsuarioWebTest {
         usuarioService.cambiarBloqueo(usuario.getId(), false);
 
         this.mockMvc.perform(post("/login")
+                        .sessionAttr("captchaRespuesta", 7)
+                        .param("captcha", "7")
                         .param("eMail", "user@umh.es")
                         .param("password", "123"))
                 .andExpect(status().is3xxRedirection());
