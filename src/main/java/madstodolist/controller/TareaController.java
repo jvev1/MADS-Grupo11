@@ -108,6 +108,21 @@ public class TareaController {
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
+    // 017: botón de la estrella. Marca o desmarca la tarea y vuelve al listado.
+    // Solo el propietario puede hacerlo (si no, comprobarUsuarioLogeado lanza el error 401)
+    @PostMapping("/tareas/{id}/destacar")
+    public String cambiarDestacada(@PathVariable(value="id") Long idTarea, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        tareaService.cambiarDestacada(idTarea);
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
     @DeleteMapping("/tareas/{id}")
     @ResponseBody
     // La anotación @ResponseBody sirve para que la cadena devuelta sea la resupuesta

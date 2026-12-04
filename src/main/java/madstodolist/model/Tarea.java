@@ -47,6 +47,10 @@ public class Tarea implements Serializable {
     @Column(nullable = false)
     private PrioridadTarea prioridad = PrioridadTarea.MEDIA;
 
+    // 017: true si el usuario ha marcado la tarea con la estrella; por defecto false
+    @Column(nullable = false)
+    private boolean destacada = false;
+
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -131,6 +135,14 @@ public class Tarea implements Serializable {
 
     public void setPrioridad(PrioridadTarea prioridad) {
         this.prioridad = prioridad;
+    }
+
+    public boolean isDestacada() {
+        return destacada;
+    }
+
+    public void setDestacada(boolean destacada) {
+        this.destacada = destacada;
     }
 
     @Override

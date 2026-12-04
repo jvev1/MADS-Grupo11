@@ -71,6 +71,15 @@
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
                     </td>
                     <td class="col-acciones">
+                        <!-- 017: estrella para destacar la tarea (rellena y amarilla si ya lo está) -->
+                        <form class="d-inline" method="post" th:action="@{/tareas/{id}/destacar(id=${tarea.id})}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm btn-icon"
+                                    th:classappend="${tarea.destacada} ? 'estrella-destacada text-warning'"
+                                    th:title="${tarea.destacada} ? 'Quitar destacada' : 'Destacar'"
+                                    th:attr="aria-label=${tarea.destacada} ? 'Quitar destacada' : 'Destacar'">
+                                <i class="bi" th:classappend="${tarea.destacada} ? 'bi-star-fill' : 'bi-star'"></i>
+                            </button>
+                        </form>
                         <a class="btn btn-outline-secondary btn-sm btn-icon" title="Editar" aria-label="Editar"
                            th:href="@{/tareas/{id}/editar(id=${tarea.id})}"><i class="bi bi-pencil"></i></a>
                         <button class="btn btn-outline-danger btn-sm" type="button"
