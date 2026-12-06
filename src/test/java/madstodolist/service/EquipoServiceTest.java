@@ -3,6 +3,7 @@ package madstodolist.service;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -20,6 +21,9 @@ public class EquipoServiceTest {
 
     @Autowired
     UsuarioService usuarioService;
+
+    @Autowired
+    TareaService tareaService;
 
     @Test
     public void crearRecuperarEquipo() {
@@ -292,5 +296,124 @@ public class EquipoServiceTest {
         assertThat(equipoBd.getNombre()).isEqualTo("Proyecto 2");
         assertThat(equipoBd.getDescripcion()).isEqualTo("Nueva");
     }
+    
+    private UsuarioData registrarUsuario(String email, String nombre) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setNombre(nombre);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario);
+    }
 
+    @Test
+    public void crearEquipoConCreadorLoHaceMiembroYResponsable() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+
+        // WHEN
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", "Descripción", creador.getId());
+
+        // THEN
+        // El creador es miembro y responsable
+        assertThat(equipo.getResponsableId()).isEqualTo(creador.getId());
+        assertThat(equipo.getResponsableNombre()).isEqualTo("Ana");
+        assertThat(equipoService.esMiembro(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.esResponsable(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.usuariosEquipo(equipo.getId())).hasSize(1);
+        assertThat(equipoService.responsableEquipo(equipo.getId()).getEmail()).isEqualTo("creador@ua");
+        EquipoData equipoBd = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBd.getResponsableId()).isEqualTo(creador.getId());
+        assertThat(equipoBd.getDescripcion()).isEqualTo("Descripción");
+    }
+
+    @Test
+    public void crearEquipoConCreadorExcepciones() {
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        // Nombre vacío
+        assertThatThrownBy(() -> equipoService.crearEquipo("  ", null, creador.getId()))
+                .isInstanceOf(EquipoServiceException.class);
+        // Creador inexistente
+        assertThatThrownBy(() -> equipoService.crearEquipo("Proyecto 1", null, creador.getId() + 1000))
+                .isInstanceOf(EquipoServiceException.class);
+        assertThat(equipoService.findAllOrdenadoPorNombre()).isEmpty();
+    }
+
+    @Test
+    public void esResponsable() {
+        // GIVEN
+        // Un equipo con responsable y otro miembro, y un equipo antiguo sin responsable
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        UsuarioData miembro = registrarUsuario("miembro@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        EquipoData antiguo = equipoService.crearEquipo("Proyecto antiguo");
+        equipoService.añadirUsuarioAEquipo(antiguo.getId(), creador.getId());
+
+        // THEN
+        assertThat(equipoService.esResponsable(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.esResponsable(equipo.getId(), miembro.getId())).isFalse();
+        assertThat(equipoService.esResponsable(antiguo.getId(), creador.getId())).isFalse();
+        assertThat(equipoService.responsableEquipo(antiguo.getId())).isNull();
+    }
+
+    @Test
+    public void expulsarMiembroDejaSusTareasSinAsignar() {
+        // GIVEN
+        // Un equipo con un miembro que se encarga de una tarea del equipo
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        UsuarioData miembro = registrarUsuario("miembro@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipo.getId(), miembro.getId(), "Tarea del miembro");
+        tareaService.asignarResponsable(tarea.getId(), miembro.getId());
+
+        // WHEN
+        // Se expulsa al miembro
+        equipoService.eliminarUsuarioDeEquipo(equipo.getId(), miembro.getId());
+
+        // THEN
+        // Ya no es miembro y su tarea del equipo queda sin asignar
+        assertThat(equipoService.esMiembro(equipo.getId(), miembro.getId())).isFalse();
+        assertThat(equipoService.equiposUsuario(miembro.getId())).isEmpty();
+        assertThat(tareaService.findById(tarea.getId()).getResponsableId()).isNull();
+        assertThat(tareaService.tareasAsignadas(miembro.getId())).isEmpty();
+    }
+
+    @Test
+    public void responsableNoPuedeSalirNiSerExpulsado() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+
+        // WHEN, THEN
+        // Salir y expulsar usan el mismo método: lanza la excepción
+        assertThatThrownBy(() -> equipoService.eliminarUsuarioDeEquipo(equipo.getId(), creador.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("responsable");
+
+        // Sigue siendo miembro y responsable
+        assertThat(equipoService.esMiembro(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.esResponsable(equipo.getId(), creador.getId())).isTrue();
+    }
+
+    @Test
+    public void equipoSinResponsableFuncionaSinErrores() {
+        // GIVEN
+        // Un equipo antiguo, sin responsable
+        UsuarioData usuario = registrarUsuario("user@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", "Antigua");
+        assertThat(equipo.getResponsableId()).isNull();
+
+        // WHEN
+        // Se modifica y se añade y quita un miembro
+        equipoService.modificarEquipo(equipo.getId(), "Proyecto 2", "Nueva");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), usuario.getId());
+        equipoService.eliminarUsuarioDeEquipo(equipo.getId(), usuario.getId());
+
+        // THEN
+        EquipoData equipoBd = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBd.getNombre()).isEqualTo("Proyecto 2");
+        assertThat(equipoBd.getResponsableId()).isNull();
+        assertThat(equipoService.usuariosEquipo(equipo.getId())).isEmpty();
+    }
 }

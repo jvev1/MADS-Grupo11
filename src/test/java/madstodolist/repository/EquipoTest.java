@@ -1,8 +1,10 @@
 package madstodolist.repository;
 
+import madstodolist.dto.EquipoData;
 import madstodolist.model.Equipo;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Test;
+import org.modelmapper.ModelMapper;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +22,9 @@ public class EquipoTest {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ModelMapper modelMapper;
 
     @Test
     public void crearEquipo() {
@@ -117,5 +122,70 @@ public class EquipoTest {
 
         // THEN
         assertThat(equipos).hasSize(2);
+    }
+
+    @Test
+    @Transactional
+    public void grabarEquipoConResponsable() {
+        // GIVEN
+        // Un usuario en la BD y un equipo del que es responsable
+        Usuario usuario = new Usuario("responsable@ua");
+        usuarioRepository.save(usuario);
+        Equipo equipo = new Equipo("Proyecto con responsable");
+        equipo.setResponsable(usuario);
+
+        // WHEN
+        equipoRepository.save(equipo);
+
+        // THEN
+        // Al recuperarlo, el responsable se mantiene
+        Equipo equipoBD = equipoRepository.findById(equipo.getId()).orElse(null);
+        assertThat(equipoBD).isNotNull();
+        assertThat(equipoBD.getResponsable()).isNotNull();
+        assertThat(equipoBD.getResponsable().getId()).isEqualTo(usuario.getId());
+    }
+
+    @Test
+    @Transactional
+    public void grabarEquipoSinResponsable() {
+        // GIVEN
+        // Un equipo antiguo, sin responsable
+        Equipo equipo = new Equipo("Proyecto sin responsable");
+
+        // WHEN
+        equipoRepository.save(equipo);
+
+        // THEN
+        // Se guarda y se recupera con el responsable a null
+        Equipo equipoBD = equipoRepository.findById(equipo.getId()).orElse(null);
+        assertThat(equipoBD).isNotNull();
+        assertThat(equipoBD.getResponsable()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void mapearResponsableAEquipoData() {
+        // GIVEN
+        // Un equipo con responsable y otro sin responsable
+        Usuario usuario = new Usuario("responsable@ua");
+        usuario.setNombre("Ana");
+        usuarioRepository.save(usuario);
+        Equipo conResponsable = new Equipo("Proyecto A");
+        conResponsable.setResponsable(usuario);
+        equipoRepository.save(conResponsable);
+        Equipo sinResponsable = new Equipo("Proyecto B");
+        equipoRepository.save(sinResponsable);
+
+        // WHEN
+        EquipoData dataCon = modelMapper.map(conResponsable, EquipoData.class);
+        EquipoData dataSin = modelMapper.map(sinResponsable, EquipoData.class);
+
+        // THEN
+        // ModelMapper rellena el id y el nombre del responsable a partir de 'responsable'
+        assertThat(dataCon.getId()).isEqualTo(conResponsable.getId());
+        assertThat(dataCon.getResponsableId()).isEqualTo(usuario.getId());
+        assertThat(dataCon.getResponsableNombre()).isEqualTo("Ana");
+        assertThat(dataSin.getResponsableId()).isNull();
+        assertThat(dataSin.getResponsableNombre()).isNull();
     }
 }

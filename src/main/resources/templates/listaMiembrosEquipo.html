@@ -13,9 +13,18 @@
             <div class="breadcrumb-mini"><a th:href="@{/equipos}"><i class="bi bi-arrow-left"></i> Equipos</a></div>
             <h1 th:text="${equipo.nombre}">Equipo</h1>
             <p th:if="${!#strings.isEmpty(equipo.descripcion)}" th:text="${equipo.descripcion}"></p>
+            <p class="small text-muted mb-0" id="responsable-equipo">
+                <i class="bi bi-person-badge mr-1"></i>
+                <th:block th:if="${responsable != null}">Responsable del equipo:
+                    <span class="font-weight-bold" th:text="${#strings.isEmpty(responsable.nombre)} ? ${responsable.email} : ${responsable.nombre}"></span>
+                </th:block>
+                <th:block th:if="${responsable == null}">Sin responsable (lo gestiona el administrador)</th:block>
+            </p>
         </div>
-        <div class="page-header-actions" th:if="${esMiembro}">
-            <a class="btn btn-primary" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}"><i class="bi bi-kanban"></i>Ver tablero</a>
+        <div class="page-header-actions" th:if="${esMiembro or puedeGestionar}">
+            <a class="btn btn-outline-secondary mr-2" th:if="${puedeGestionar}"
+               th:href="@{/equipos/{id}/editar(id=${equipo.id})}"><i class="bi bi-pencil"></i>Editar equipo</a>
+            <a class="btn btn-primary" th:if="${esMiembro}" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}"><i class="bi bi-kanban"></i>Ver tablero</a>
         </div>
     </div>
 
@@ -142,9 +151,18 @@
                         <span class="avatar mr-3"
                               th:text="${#strings.isEmpty(usuario.nombre)} ? '?' : ${#strings.substring(usuario.nombre, 0, 1)}">A</span>
                         <div class="text-truncate">
-                            <div class="font-weight-bold" th:text="${usuario.nombre}"></div>
+                            <div class="font-weight-bold">
+                                <span th:text="${usuario.nombre}"></span>
+                                <span class="badge badge-soft-accent ml-1" th:if="${usuario.id == equipo.responsableId}">Responsable</span>
+                            </div>
                             <div class="small text-muted text-truncate" th:text="${usuario.email}"></div>
                         </div>
+                        <form class="ml-auto pl-2" method="post" th:if="${puedeGestionar and usuario.id != equipo.responsableId}"
+                              th:action="@{/equipos/{e}/miembros/{u}/expulsar(e=${equipo.id},u=${usuario.id})}"
+                              onsubmit="return confirm('¿Seguro que quieres expulsar a este miembro del equipo? Sus tareas del equipo quedarán sin asignar.');">
+                            <button class="btn btn-outline-danger btn-sm" type="submit"
+                                    th:attr="aria-label='Expulsar a ' + ${usuario.email}"><i class="bi bi-person-dash"></i>Expulsar</button>
+                        </form>
                     </li>
                 </ul>
                 <div class="empty-state py-4" th:if="${#lists.isEmpty(usuarios)}">

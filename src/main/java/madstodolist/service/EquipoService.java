@@ -85,6 +85,8 @@ public class EquipoService {
         Usuario usuario = getUsuarioOrThrow(idUsuario);
         if (!equipo.getUsuarios().contains(usuario))
             throw new EquipoServiceException("El usuario " + idUsuario + " no pertenece al equipo " + idEquipo);
+        if (usuario.equals(equipo.getResponsable()))
+            throw new EquipoServiceException("El responsable no puede abandonar ni ser expulsado del equipo");
         equipo.removeUsuario(usuario);
             // Las tareas del equipo de las que se encargaba quedan sin asignar
         for (Tarea tarea : equipo.getTareas()) {
@@ -122,6 +124,22 @@ public class EquipoService {
         return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(idUsuario));
     }
 
+    // Devuelve si el usuario es el responsable del equipo (false si el equipo no tiene responsable)
+    @Transactional(readOnly = true)
+    public boolean esResponsable(Long idEquipo, Long idUsuario) {
+        Equipo equipo = getEquipoOrThrow(idEquipo);
+        Usuario responsable = equipo.getResponsable();
+        return responsable != null && responsable.getId().equals(idUsuario);
+    }
+
+    // Devuelve el responsable del equipo, o null si es un equipo antiguo sin responsable
+    @Transactional(readOnly = true)
+    public UsuarioData responsableEquipo(Long idEquipo) {
+        Equipo equipo = getEquipoOrThrow(idEquipo);
+        if (equipo.getResponsable() == null) return null;
+        return modelMapper.map(equipo.getResponsable(), UsuarioData.class);
+    }
+
 
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty())
@@ -147,6 +165,18 @@ public class EquipoService {
     public EquipoData crearEquipo(String nombre, String descripcion) {
         comprobarNombreValido(nombre);
         Equipo equipo = new Equipo(nombre, descripcion);
+        equipo = equipoRepository.save(equipo);
+        return modelMapper.map(equipo, EquipoData.class);
+    }
+
+    // Crea un equipo cuyo creador queda como miembro y responsable
+    @Transactional
+    public EquipoData crearEquipo(String nombre, String descripcion, Long idCreador) {
+        comprobarNombreValido(nombre);
+        Usuario creador = getUsuarioOrThrow(idCreador);
+        Equipo equipo = new Equipo(nombre, descripcion);
+        equipo.setResponsable(creador);
+        equipo.addUsuario(creador);
         equipo = equipoRepository.save(equipo);
         return modelMapper.map(equipo, EquipoData.class);
     }
