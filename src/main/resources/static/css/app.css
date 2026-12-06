@@ -363,6 +363,10 @@ a:focus-visible, .btn:focus-visible, .kanban-card:focus-visible {
 .casilla-hecha:hover .bi-circle { color: var(--c-success) !important; }
 .tarea-hecha { text-decoration: line-through; color: var(--c-muted); }
 
+/* 027: vista previa de la creación rápida (etiquetas que se van a crear) */
+.vista-previa { min-height: 1.6rem; margin-top: .6rem; display: flex; flex-wrap: wrap; align-items: center; }
+.vista-previa .badge { font-size: .8rem; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
