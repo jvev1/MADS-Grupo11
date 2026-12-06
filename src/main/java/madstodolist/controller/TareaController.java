@@ -8,6 +8,8 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.PrioridadTarea;
 import madstodolist.service.CategoriaService;
+import madstodolist.service.CategoriaServiceException;
+import madstodolist.service.CreacionRapidaService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
@@ -18,7 +20,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Arrays;
 
 @Controller
 public class TareaController {
@@ -34,6 +39,9 @@ public class TareaController {
 
     @Autowired
     CategoriaService categoriaService;
+
+    @Autowired
+    CreacionRapidaService creacionRapidaService;
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
@@ -103,7 +111,16 @@ public class TareaController {
         model.addAttribute("q", q);
         model.addAttribute("prioridadFiltro", prioridad);
         model.addAttribute("categoriaFiltro", categoria);                                // 019
-        model.addAttribute("categorias", categoriaService.categoriasUsuario(idUsuario)); // 019: para el filtro
+        List<CategoriaData> categorias = categoriaService.categoriasUsuario(idUsuario);
+        model.addAttribute("categorias", categorias); // 019: para el filtro
+        // 027: para la vista previa de la creación rápida: nombre en minúsculas -> [nombre, color]
+        Map<String, List<String>> categoriasColores = new LinkedHashMap<>();
+        for (CategoriaData categoriaUsuario : categorias) {
+            categoriasColores.put(categoriaUsuario.getNombre().toLowerCase(),
+                    Arrays.asList(categoriaUsuario.getNombre(), categoriaUsuario.getColor().getHex()));
+        }
+        model.addAttribute("categoriasColores", categoriasColores);
+        model.addAttribute("colorNuevaCategoria", creacionRapidaService.colorParaNuevaCategoria(idUsuario).getHex());
         model.addAttribute("orden", orden);
         boolean hayFiltros = (q != null && !q.trim().isEmpty()) || prioridad != null || categoria != null
                 || (orden != null && !orden.isEmpty());
@@ -166,6 +183,24 @@ public class TareaController {
 
         tareaService.cambiarDestacada(idTarea);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    // 027: creación rápida. La línea ("Preparar informe !alta #Trabajo") la interpreta el servicio
+    @PostMapping("/usuarios/{id}/tareas/rapida")
+    public String nuevaTareaRapida(@PathVariable(value="id") Long idUsuario,
+                                   @RequestParam(name = "linea", required = false) String linea,
+                                   RedirectAttributes flash, HttpSession session) {
+
+        comprobarUsuarioLogeado(idUsuario);
+
+        try {
+            TareaData tarea = creacionRapidaService.crearTareaRapida(idUsuario, linea);
+            flash.addFlashAttribute("mensaje", "Tarea \"" + tarea.getTitulo() + "\" creada");
+        } catch (TareaServiceException | CategoriaServiceException e) {
+            // Por ejemplo, una línea sin título: volvemos al listado explicando el motivo
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
     // 020: casilla de una tarea personal. La marca como hecha o la vuelve a pendiente.
