@@ -9,6 +9,8 @@ import madstodolist.dto.ProgresoData;
 import madstodolist.model.EstadoTarea;
 import madstodolist.model.PrioridadTarea;
 import madstodolist.model.Equipo;
+import madstodolist.model.Categoria;
+import madstodolist.repository.CategoriaRepository;
 import madstodolist.repository.EquipoRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,6 +42,8 @@ public class TareaService {
     private EquipoRepository equipoRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private CategoriaRepository categoriaRepository;
 
     // Crea una tarea con la prioridad por defecto (MEDIA). Se mantiene para no romper el código existente
     @Transactional
@@ -74,9 +78,71 @@ public class TareaService {
                 .filter(tarea -> tarea.getEquipo() == null)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
-        // Ordenamos la lista por id de tarea
-        Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
+        // 017: primero las destacadas y, dentro de cada grupo, por id (orden de creación)
+        tareas.sort(Comparator.comparing((TareaData t) -> !t.isDestacada())
+                .thenComparing(TareaData::getId));
         return tareas;
+    }
+
+    // 018: tareas personales del usuario filtradas y ordenadas.
+    //  - texto: si no está vacío, solo las tareas cuyo título lo contiene (sin distinguir mayúsculas)
+    //  - prioridad: si no es null, solo las tareas de esa prioridad
+    //  - orden: "prioridad" (alta > media > baja), "alfabetico" o cualquier otro valor (destacadas primero)
+    @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto, PrioridadTarea prioridad, String orden) {
+        return buscarTareasUsuario(idUsuario, texto, prioridad, null, orden);
+    }
+
+    // 019: igual que el anterior, y además idCategoria: si no es null, solo las tareas de esa categoría
+    @Transactional(readOnly = true)
+    public List<TareaData> buscarTareasUsuario(Long idUsuario, String texto, PrioridadTarea prioridad,
+                                               Long idCategoria, String orden) {
+        // Partimos del listado normal, que ya viene con las destacadas primero
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+        String buscado = texto == null ? "" : texto.trim().toLowerCase();
+
+        List<TareaData> resultado = tareas.stream()
+                .filter(tarea -> buscado.isEmpty() || tarea.getTitulo().toLowerCase().contains(buscado))
+                .filter(tarea -> prioridad == null || tarea.getPrioridad() == prioridad)
+                .filter(tarea -> idCategoria == null || idCategoria.equals(tarea.getCategoriaId()))
+                .collect(Collectors.toList());
+
+        if ("prioridad".equals(orden)) {
+            // El enum se compara por su orden de declaración: ALTA, MEDIA, BAJA
+            resultado.sort(Comparator.comparing(TareaData::getPrioridad).thenComparing(TareaData::getId));
+        } else if ("alfabetico".equals(orden)) {
+            resultado.sort(Comparator.comparing(TareaData::getTitulo, String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(TareaData::getId));
+        }
+        return resultado;
+    }
+
+    // 019: pone a la tarea la categoría indicada, o se la quita si idCategoria es null.
+    // La categoría tiene que ser del mismo usuario que la tarea
+    @Transactional
+    public TareaData asignarCategoria(Long idTarea, Long idCategoria) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (idCategoria == null) {
+            tarea.setCategoria(null);
+        } else {
+            Categoria categoria = categoriaRepository.findById(idCategoria)
+                    .orElseThrow(() -> new TareaServiceException("No existe la categoría " + idCategoria));
+            if (!categoria.getUsuario().getId().equals(tarea.getUsuario().getId()))
+                throw new TareaServiceException("La categoría no pertenece al usuario de la tarea");
+            tarea.setCategoria(categoria);
+        }
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // 017: marca la tarea como destacada o, si ya lo estaba, la desmarca (como un interruptor)
+    @Transactional
+    public TareaData cambiarDestacada(Long idTarea) {
+        logger.debug("Cambiando destacada de la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        tarea.setDestacada(!tarea.isDestacada());
+        return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional(readOnly = true)
@@ -201,6 +267,30 @@ public class TareaService {
             throw new TareaServiceException("El estado no puede estar vacío");
         tarea.setEstado(estado);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // 020: marca una tarea personal como hecha o, si ya lo estaba, la vuelve a pendiente.
+    // Las tareas de equipo no: su estado se cambia en el tablero del equipo (historia 013)
+    @Transactional
+    public TareaData cambiarHecha(Long idTarea) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getEquipo() != null)
+            throw new TareaServiceException("Las tareas de equipo cambian de estado en el tablero del equipo");
+        tarea.setEstado(tarea.getEstado() == EstadoTarea.HECHA ? EstadoTarea.PENDIENTE : EstadoTarea.HECHA);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // 020: progreso del usuario: sus tareas personales más las de equipo asignadas a él
+    // (las dos listas de "Mis tareas"), contando cuántas están hechas
+    @Transactional(readOnly = true)
+    public ProgresoData progresoUsuario(Long idUsuario) {
+        List<TareaData> tareas = new ArrayList<>(allTareasUsuario(idUsuario));
+        tareas.addAll(tareasAsignadas(idUsuario));
+        int hechas = (int) tareas.stream()
+                .filter(tarea -> tarea.getEstado() == EstadoTarea.HECHA)
+                .count();
+        return new ProgresoData(hechas, tareas.size());
     }
 
     // Cuántas tareas del equipo están hechas sobre el total
