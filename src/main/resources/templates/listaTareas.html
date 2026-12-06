@@ -25,7 +25,7 @@
 
     <!-- 027: creación rápida. Una línea con título, !prioridad y #Categoría; al pulsar Enter se crea la tarea.
          Debajo, la vista previa (js/creacion-rapida.js) enseña lo que se va a crear mientras se escribe -->
-    <div class="card creacion-rapida">
+    <div class="card creacion-rapida mb-4">
         <div class="card-body">
             <form method="post" th:action="@{/usuarios/{id}/tareas/rapida(id=${usuario.id})}" autocomplete="off">
                 <label for="linea" class="small font-weight-bold mb-2">

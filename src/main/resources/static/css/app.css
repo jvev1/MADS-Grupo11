@@ -365,6 +365,7 @@ a:focus-visible, .btn:focus-visible, .kanban-card:focus-visible {
 
 /* 027: vista previa de la creación rápida (etiquetas que se van a crear) */
 .vista-previa { min-height: 1.6rem; margin-top: .6rem; display: flex; flex-wrap: wrap; align-items: center; }
+.vista-previa:empty { display: none; } /* sin texto escrito no ocupa espacio */
 .vista-previa .badge { font-size: .8rem; }
 
 @media (prefers-reduced-motion: reduce) {
