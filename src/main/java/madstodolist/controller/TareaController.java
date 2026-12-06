@@ -4,6 +4,8 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.CategoriaData;
+import madstodolist.dto.ProgresoData;
+import madstodolist.model.EstadoTarea;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.PrioridadTarea;
@@ -215,7 +217,14 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         try {
-            tareaService.cambiarHecha(idTarea);
+            TareaData cambiada = tareaService.cambiarHecha(idTarea);
+            // 028: si con esta tarea ya están todas hechas, "Mis tareas" lanza el confeti
+            ProgresoData progreso = tareaService.progresoUsuario(tarea.getUsuarioId());
+            if (cambiada.getEstado() == EstadoTarea.HECHA && progreso.getTotal() > 0
+                    && progreso.getHechas() == progreso.getTotal()) {
+                flash.addFlashAttribute("celebrar", true);
+                flash.addFlashAttribute("mensaje", "¡Enhorabuena! Has terminado todas tus tareas");
+            }
         } catch (TareaServiceException e) {
             // Una tarea de equipo: su estado se cambia en el tablero
             flash.addFlashAttribute("error", e.getMessage());

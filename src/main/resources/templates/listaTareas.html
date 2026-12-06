@@ -250,6 +250,16 @@
 </script>
 <script th:src="@{/js/creacion-rapida.js}"></script>
 
+<!-- 028: celebración al terminar todas las tareas (solo cuando llega el aviso "celebrar") -->
+<th:block th:if="${celebrar}">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script>
+        if (window.confetti) {
+            confetti({ particleCount: 180, spread: 90, origin: { y: 0.6 }, disableForReducedMotion: true });
+        }
+    </script>
+</th:block>
+
 <!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
 <script type="text/javascript">
     function del(urlBorrar) {
