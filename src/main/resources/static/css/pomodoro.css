@@ -39,6 +39,16 @@
 .contador-pomodoros { font-size: .8rem; font-weight: 600; color: var(--c-muted); white-space: nowrap; }
 .btn-pomodoro.activo { color: #fff; background: var(--c-accent); border-color: var(--c-accent); }
 
+/* ---------- Mini temporizador de la barra de navegación ---------- */
+.pomodoro-mini[hidden] { display: none; }
+.app-navbar .pomodoro-mini .nav-link {
+    display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .35rem .8rem;
+    font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--c-accent); background: var(--c-accent-soft);
+}
+.app-navbar .pomodoro-mini.fase-descanso .nav-link { color: var(--c-success); background: var(--c-success-soft); }
+.app-navbar .pomodoro-mini.pomodoro-pausado .nav-link { color: var(--c-muted); background: var(--c-surface-2); }
+
 @media (max-width: 575.98px) {
     .pomodoro-activo { flex-direction: column; text-align: center; }
     .pomodoro-anillo { margin: 0 0 1rem; }

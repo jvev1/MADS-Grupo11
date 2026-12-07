@@ -180,7 +180,7 @@
         // Mini temporizador de la barra de navegación (commit 7)
         const mini = $('pomodoro-mini');
         if (mini) {
-            mini.hidden = !e;
+            mini.hidden = !e || !!panel;     // en Mis tareas ya se ve el panel grande
             if (e) {
                 $('pomodoro-mini-tiempo').textContent = mmss(queda);
                 mini.classList.toggle('fase-descanso', e.fase !== 'trabajo');

@@ -298,10 +298,6 @@
 <div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
 
-<!-- 029: estilos del pomodoro -->
-<link rel="stylesheet" th:href="@{/css/pomodoro.css}">
-<script th:src="@{/js/pomodoro.js}"></script>
-
 <!-- 027: datos de las categorías para la vista previa de la creación rápida, y su script -->
 <script th:inline="javascript">
     window.categoriasUsuario = /*[[${categoriasColores}]]*/ {};
