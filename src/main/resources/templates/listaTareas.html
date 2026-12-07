@@ -23,6 +23,30 @@
 
     <div th:replace="fragments :: alertas"></div>
 
+    <!-- 027: creación rápida. Una línea con título, !prioridad y #Categoría; al pulsar Enter se crea la tarea.
+         Debajo, la vista previa (js/creacion-rapida.js) enseña lo que se va a crear mientras se escribe -->
+    <div class="card creacion-rapida mb-4">
+        <div class="card-body">
+            <form method="post" th:action="@{/usuarios/{id}/tareas/rapida(id=${usuario.id})}" autocomplete="off">
+                <label for="linea" class="small font-weight-bold mb-2">
+                    <i class="bi bi-lightning-charge mr-1 text-muted"></i>Creación rápida
+                </label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="linea" name="linea" required maxlength="200"
+                           placeholder="Ej.: Preparar informe !alta #Trabajo">
+                    <div class="input-group-append">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Crear</button>
+                    </div>
+                </div>
+                <small class="form-text text-muted">
+                    <code>!alta</code> <code>!media</code> <code>!baja</code> = prioridad ·
+                    <code>#Categoría</code> = categoría (si no existe, se crea; usa <code>_</code> para los espacios)
+                </small>
+                <div id="vista-previa" class="vista-previa" aria-live="polite"></div>
+            </form>
+        </div>
+    </div>
+
     <!-- Resumen -->
     <div class="row">
         <div class="col-6 col-md-3 mb-4">
@@ -218,6 +242,23 @@
 
 <div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
+
+<!-- 027: datos de las categorías para la vista previa de la creación rápida, y su script -->
+<script th:inline="javascript">
+    window.categoriasUsuario = /*[[${categoriasColores}]]*/ {};
+    window.colorNuevaCategoria = /*[[${colorNuevaCategoria}]]*/ '#64748b';
+</script>
+<script th:src="@{/js/creacion-rapida.js}"></script>
+
+<!-- 028: celebración al terminar todas las tareas (solo cuando llega el aviso "celebrar") -->
+<th:block th:if="${celebrar}">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script>
+        if (window.confetti) {
+            confetti({ particleCount: 180, spread: 90, origin: { y: 0.6 }, disableForReducedMotion: true });
+        }
+    </script>
+</th:block>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
 <script type="text/javascript">

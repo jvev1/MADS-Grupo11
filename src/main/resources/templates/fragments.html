@@ -29,7 +29,7 @@
             <ul class="navbar-nav mr-auto ml-lg-4">
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
                     <a class="nav-link"
-                       th:classappend="${(#strings.startsWith(uri, '/usuarios') and !#strings.contains(uri, '/categorias')) or #strings.startsWith(uri, '/tareas')} ? 'active'"
+                       th:classappend="${(#strings.startsWith(uri, '/usuarios') and !#strings.contains(uri, '/categorias') and !#strings.contains(uri, '/resumen')) or #strings.startsWith(uri, '/tareas')} ? 'active'"
                        th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">
                         <i class="bi bi-list-check"></i>Tareas
                     </a>
@@ -47,6 +47,14 @@
                        th:classappend="${#strings.contains(uri, '/categorias')} ? 'active'"
                        th:href="@{/usuarios/{id}/categorias(id=${session.idUsuarioLogeado})}">
                         <i class="bi bi-tags"></i>Categorías
+                    </a>
+                </li>
+                <!-- 028: enlace a "Mi resumen" -->
+                <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
+                    <a class="nav-link"
+                       th:classappend="${#strings.contains(uri, '/resumen')} ? 'active'"
+                       th:href="@{/usuarios/{id}/resumen(id=${session.idUsuarioLogeado})}">
+                        <i class="bi bi-pie-chart"></i>Resumen
                     </a>
                 </li>
             </ul>
