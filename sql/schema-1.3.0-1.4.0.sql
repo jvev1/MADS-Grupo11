@@ -44,3 +44,15 @@ ALTER TABLE public.equipos
     ADD COLUMN responsable_id bigint;
 ALTER TABLE public.equipos
     ADD CONSTRAINT fk_equipos_responsable FOREIGN KEY (responsable_id) REFERENCES public.usuarios(id);
+
+-- 029 Pomodoro en las tareas: configuración de cada usuario y pomodoros terminados por tarea
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_trabajo integer NOT NULL DEFAULT 25;
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_descanso integer NOT NULL DEFAULT 5;
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_descanso_largo integer NOT NULL DEFAULT 15;
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_ciclos integer NOT NULL DEFAULT 4;
+ALTER TABLE public.tareas
+    ADD COLUMN pomodoros integer NOT NULL DEFAULT 0;
