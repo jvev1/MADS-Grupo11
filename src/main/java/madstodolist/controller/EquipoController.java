@@ -148,8 +148,12 @@ public class EquipoController {
             boolean esMiembro = equipoService.esMiembro(idEquipo, idUsuario);
             model.addAttribute("esMiembro", esMiembro);
             if (esMiembro) {
-                model.addAttribute("tareasEquipo", tareaService.tareasEquipo(idEquipo));
+                List<TareaData> tareasEquipo = tareaService.tareasEquipo(idEquipo);
+                model.addAttribute("tareasEquipo", tareasEquipo);
                 model.addAttribute("progreso", tareaService.progresoEquipo(idEquipo));
+                // 026: número de comentarios de cada tarea
+                model.addAttribute("numComentarios", comentarioService.numComentarios(
+                        tareasEquipo.stream().map(TareaData::getId).collect(Collectors.toList())));
             }
         } catch (EquipoServiceException e) {
             throw new EquipoNotFoundException();
@@ -165,8 +169,12 @@ public class EquipoController {
         if (!equipoService.esMiembro(idEquipo, idUsuario))
             throw new UsuarioNoAutorizadoException();
         model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
-        model.addAttribute("columnas", tareaService.tareasEquipoPorEstado(idEquipo));
+        Map<EstadoTarea, List<TareaData>> columnas = tareaService.tareasEquipoPorEstado(idEquipo);
+        model.addAttribute("columnas", columnas);
         model.addAttribute("progreso", tareaService.progresoEquipo(idEquipo));
+        // 026: número de comentarios de cada tarea
+        model.addAttribute("numComentarios", comentarioService.numComentarios(columnas.values().stream()
+                .flatMap(List::stream).map(TareaData::getId).collect(Collectors.toList())));
         return "tableroEquipo";
     }
 

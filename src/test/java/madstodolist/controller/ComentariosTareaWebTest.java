@@ -18,6 +18,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.format.DateTimeFormatter;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -261,5 +263,80 @@ public class ComentariosTareaWebTest {
                 .andExpect(content().string(allOf(
                         containsString("&lt;script&gt;"),
                         not(containsString("<script>alert")))));
+    }
+
+    // Tests de las vistas
+
+    @Test
+    public void detalleMuestraAutorFechaYBorrarSoloEnLosPropios() throws Exception {
+        // GIVEN un comentario de ana y otro de luis; entra luis
+        ComentarioData deAna = comentarioService.nuevoComentario(tarea.getId(), ana.getId(), "Comentario de Ana");
+        ComentarioData deLuis = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Comentario de Luis");
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+        String fecha = deAna.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+        // WHEN, THEN
+        this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Comentario de Ana"),
+                        containsString("Comentario de Luis"),
+                        containsString(">Ana</span>"),
+                        containsString(fecha),
+                        containsString("action=\"" + urlTarea + "/comentarios/" + deLuis.getId() + "/borrar\""),
+                        not(containsString("action=\"" + urlTarea + "/comentarios/" + deAna.getId() + "/borrar\"")),
+                        containsString("action=\"" + urlTarea + "/comentarios\""),
+                        containsString("maxlength=\"500\""))));
+    }
+
+    @Test
+    public void detalleSinComentariosLoIndica() throws Exception {
+        // GIVEN
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Todavía no hay comentarios"),
+                        not(containsString("/borrar")))));
+    }
+
+    @Test
+    public void detalleMuestraEmailSiElAutorNoTieneNombre() throws Exception {
+        // GIVEN un miembro sin nombre que comenta
+        UsuarioData sinNombre = addUsuarioBD("sinnombre@umh.es", null);
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), sinNombre.getId());
+        comentarioService.nuevoComentario(tarea.getId(), sinNombre.getId(), "Hola");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">sinnombre@umh.es</span>")));
+    }
+
+    @Test
+    public void paginaDelEquipoYTableroEnlazanAlDetalleConElNumeroDeComentarios() throws Exception {
+        // GIVEN una tarea con dos comentarios y otra sin ninguno
+        TareaData sinComentarios = tareaService.nuevaTareaEquipo(equipo.getId(), ana.getId(), "Sin comentarios");
+        comentarioService.nuevoComentario(tarea.getId(), ana.getId(), "Uno");
+        comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Dos");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+        String urlSinComentarios = "/equipos/" + equipo.getId() + "/tareas/" + sinComentarios.getId();
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("numComentarios", org.hamcrest.Matchers.hasEntry(tarea.getId(), 2L)))
+                .andExpect(content().string(allOf(
+                        containsString("href=\"" + urlTarea + "\""),
+                        containsString("href=\"" + urlSinComentarios + "\""),
+                        containsString("title=\"2 comentarios\""))));
+        this.mockMvc.perform(get("/equipos/" + equipo.getId() + "/tablero"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("href=\"" + urlTarea + "\""),
+                        containsString("title=\"2 comentarios\""))));
     }
 }

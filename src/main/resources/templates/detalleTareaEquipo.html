@@ -12,35 +12,109 @@
         <div>
             <div class="breadcrumb-mini"><a th:href="@{/equipos/{id}(id=${equipo.id})}"><i class="bi bi-arrow-left"></i> <span th:text="${equipo.nombre}">Equipo</span></a></div>
             <h1 th:text="${tarea.titulo}">Tarea</h1>
+            <p class="mb-0">
+                <span class="badge mr-1"
+                      th:classappend="${tarea.estado.name() == 'HECHA'} ? 'badge-soft-success' : (${tarea.estado.name() == 'EN_CURSO'} ? 'badge-soft-accent' : 'badge-soft-muted')"
+                      th:text="${tarea.estado.nombre}">Pendiente</span>
+                <span class="badge mr-1" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}"
+                      th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                <span class="badge badge-categoria etiqueta-categoria" th:if="${tarea.categoriaId != null}"
+                      th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}">Trabajo</span>
+            </p>
+        </div>
+        <div class="page-header-actions">
+            <a class="btn btn-outline-secondary" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}"><i class="bi bi-kanban"></i>Ver tablero</a>
         </div>
     </div>
 
     <div th:replace="fragments :: alertas"></div>
 
-    <div class="card">
-        <div class="card-header">
-            <h2 class="section-title">Comentarios</h2>
-        </div>
-        <ul class="list-group list-group-flush">
-            <li class="list-group-item" th:each="comentario : ${comentarios}">
-                <div class="font-weight-bold" th:text="${#strings.isEmpty(comentario.autorNombre)} ? ${comentario.autorEmail} : ${comentario.autorNombre}"></div>
-                <div class="small text-muted" th:text="${#temporals.format(comentario.fecha, 'dd/MM/yyyy HH:mm')}"></div>
-                <p class="mb-0" th:text="${comentario.texto}"></p>
-                <form method="post" th:if="${comentario.autorId == idUsuario}"
-                      th:action="@{/equipos/{e}/tareas/{t}/comentarios/{c}/borrar(e=${equipo.id},t=${tarea.id},c=${comentario.id})}">
-                    <button class="btn btn-outline-danger btn-sm" type="submit">Borrar</button>
-                </form>
-            </li>
-        </ul>
-        <div class="card-body border-top">
-            <form method="post" th:action="@{/equipos/{e}/tareas/{t}/comentarios(e=${equipo.id},t=${tarea.id})}">
-                <textarea class="form-control mb-2" name="texto" rows="3" required
-                          th:attr="maxlength=${longitudMaxima}" aria-label="Nuevo comentario"></textarea>
-                <button class="btn btn-primary" type="submit">Comentar</button>
-            </form>
-        </div>
-    </div>
+    <div class="row">
 
+        <!-- Comentarios -->
+        <div class="col-lg-8 mb-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="section-title"><i class="bi bi-chat-left-text mr-2 text-muted"></i>Comentarios</h2>
+                    <span class="badge badge-soft-muted" th:text="${#lists.size(comentarios)}">0</span>
+                </div>
+
+                <div class="empty-state py-4" th:if="${#lists.isEmpty(comentarios)}">
+                    <div class="empty-icon"><i class="bi bi-chat-dots"></i></div>
+                    <h3>Todavía no hay comentarios</h3>
+                    <p class="mb-0">Escribe el primero para coordinarte con tu equipo.</p>
+                </div>
+
+                <!-- Del más antiguo al más reciente -->
+                <ul class="list-group list-group-flush" th:unless="${#lists.isEmpty(comentarios)}">
+                    <li class="list-group-item d-flex comentario" th:each="comentario : ${comentarios}"
+                        th:attr="id='comentario-' + ${comentario.id}"
+                        th:with="autor=${#strings.isEmpty(comentario.autorNombre)} ? ${comentario.autorEmail} : ${comentario.autorNombre}">
+                        <span class="avatar mr-3 flex-shrink-0" th:text="${#strings.toUpperCase(#strings.substring(autor, 0, 1))}">A</span>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <span class="font-weight-bold" th:text="${autor}">Ana</span>
+                                    <span class="badge badge-soft-accent ml-1" th:if="${comentario.autorId == idUsuario}">Tú</span>
+                                    <div class="small text-muted">
+                                        <i class="bi bi-clock mr-1"></i><time th:attr="datetime=${comentario.fecha}"
+                                              th:text="${#temporals.format(comentario.fecha, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</time>
+                                    </div>
+                                </div>
+                                <!-- Solo el autor puede borrar su comentario -->
+                                <form class="ml-2" method="post" th:if="${comentario.autorId == idUsuario}"
+                                      th:action="@{/equipos/{e}/tareas/{t}/comentarios/{c}/borrar(e=${equipo.id},t=${tarea.id},c=${comentario.id})}"
+                                      onsubmit="return confirm('¿Seguro que quieres borrar tu comentario?');">
+                                    <button class="btn btn-outline-danger btn-sm btn-icon" type="submit"
+                                            title="Borrar comentario" aria-label="Borrar comentario"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                            <!-- th:text escapa el HTML: el texto se muestra tal cual lo escribió el usuario -->
+                            <p class="comentario-texto mb-0 mt-2" th:text="${comentario.texto}">Texto</p>
+                        </div>
+                    </li>
+                </ul>
+
+                <!-- Nuevo comentario -->
+                <div class="card-body border-top">
+                    <form method="post" th:action="@{/equipos/{e}/tareas/{t}/comentarios(e=${equipo.id},t=${tarea.id})}">
+                        <label class="sr-only" for="texto">Nuevo comentario</label>
+                        <textarea class="form-control mb-2" id="texto" name="texto" rows="3" required
+                                  placeholder="Escribe un comentario para el equipo…"
+                                  th:attr="maxlength=${longitudMaxima}"></textarea>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="small text-muted" th:text="'Máximo ' + ${longitudMaxima} + ' caracteres'">Máximo 500 caracteres</span>
+                            <button class="btn btn-primary" type="submit"><i class="bi bi-send"></i>Comentar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Datos de la tarea -->
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="section-title">Detalles</h2>
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">Responsable</span>
+                        <span class="font-weight-bold text-right" th:text="${tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar'}">Sin asignar</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">Creada por</span>
+                        <span class="text-right" th:text="${tarea.usuarioNombre}">Ana</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span class="text-muted">Equipo</span>
+                        <a class="text-right" th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="${equipo.nombre}">Equipo</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
 </main>
 
 <div th:replace="fragments :: footer"></div>

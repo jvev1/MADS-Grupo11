@@ -80,7 +80,11 @@
                             <tr th:each="tarea : ${tareasEquipo}">
                                 <td>
                                     <div class="font-weight-bold">
-                                        <span th:text="${tarea.titulo}"></span>
+                                        <!-- 026: el título lleva al detalle de la tarea con sus comentarios -->
+                                        <a class="enlace-tarea" th:href="@{/equipos/{e}/tareas/{t}(e=${equipo.id},t=${tarea.id})}" th:text="${tarea.titulo}"></a>
+                                        <a class="num-comentarios ml-1" th:if="${numComentarios[tarea.id] > 0}"
+                                           th:href="@{/equipos/{e}/tareas/{t}(e=${equipo.id},t=${tarea.id})}"
+                                           th:title="${numComentarios[tarea.id]} + ' comentarios'"><i class="bi bi-chat"></i> <span th:text="${numComentarios[tarea.id]}">0</span></a>
                                         <!-- 016: etiqueta de prioridad -->
                                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
                                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
