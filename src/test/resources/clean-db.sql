@@ -1,3 +1,4 @@
+DELETE FROM comentarios;
 DELETE FROM equipo_usuario;
 DELETE FROM tareas;
 DELETE FROM categorias;

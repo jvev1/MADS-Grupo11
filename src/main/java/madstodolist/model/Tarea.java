@@ -3,6 +3,8 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -55,6 +57,11 @@ public class Tarea implements Serializable {
     @ManyToOne
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
+
+    // 026: comentarios de la tarea (solo las de equipo tienen), del más antiguo al más reciente.
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    @OrderBy("fecha ASC, id ASC")
+    private List<Comentario> comentarios = new ArrayList<>();
 
 
     // Constructor vacío necesario para JPA/Hibernate.
@@ -156,6 +163,10 @@ public class Tarea implements Serializable {
 
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
+    }
+
+    public List<Comentario> getComentarios() {
+        return comentarios;
     }
 
     @Override

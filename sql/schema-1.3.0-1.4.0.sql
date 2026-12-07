@@ -44,3 +44,14 @@ ALTER TABLE public.equipos
     ADD COLUMN responsable_id bigint;
 ALTER TABLE public.equipos
     ADD CONSTRAINT fk_equipos_responsable FOREIGN KEY (responsable_id) REFERENCES public.usuarios(id);
+
+-- 026 Comentarios en las tareas del equipo: autor, fecha y texto (máximo 500 caracteres)
+CREATE TABLE public.comentarios (
+    id bigserial PRIMARY KEY,
+    texto character varying(500) NOT NULL,
+    fecha timestamp without time zone NOT NULL,
+    tarea_id bigint NOT NULL,
+    autor_id bigint NOT NULL,
+    CONSTRAINT fk_comentarios_tarea FOREIGN KEY (tarea_id) REFERENCES public.tareas(id),
+    CONSTRAINT fk_comentarios_autor FOREIGN KEY (autor_id) REFERENCES public.usuarios(id)
+);
