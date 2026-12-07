@@ -1,16 +1,21 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.controller.exception.ComentarioNotFoundException;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoAutorizadoException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.CambioEstadoData;
+import madstodolist.dto.ComentarioData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.ProgresoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Comentario;
 import madstodolist.model.EstadoTarea;
+import madstodolist.service.ComentarioService;
+import madstodolist.service.ComentarioServiceException;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
@@ -49,6 +54,9 @@ public class EquipoController {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    ComentarioService comentarioService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -178,6 +186,51 @@ public class EquipoController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/equipos/" + idEquipo;
+    }
+
+    @GetMapping("/equipos/{idEquipo}/tareas/{idTarea}")
+    public String detalleTareaEquipo(@PathVariable(value="idEquipo") Long idEquipo,
+                                     @PathVariable(value="idTarea") Long idTarea,
+                                     Model model) {
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
+        model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+        model.addAttribute("tarea", tareaService.findById(idTarea));
+        model.addAttribute("comentarios", comentarioService.comentariosTarea(idTarea));
+        model.addAttribute("idUsuario", managerUserSession.usuarioLogeado());
+        model.addAttribute("longitudMaxima", Comentario.LONGITUD_MAXIMA);
+        return "detalleTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/comentarios")
+    public String nuevoComentario(@PathVariable(value="idEquipo") Long idEquipo,
+                                  @PathVariable(value="idTarea") Long idTarea,
+                                  @RequestParam(value="texto", required=false) String texto,
+                                  RedirectAttributes flash) {
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
+        try {
+            comentarioService.nuevoComentario(idTarea, managerUserSession.usuarioLogeado(), texto);
+            flash.addFlashAttribute("mensaje", "Comentario añadido");
+        } catch (ComentarioServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea;
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/comentarios/{idComentario}/borrar")
+    public String borrarComentario(@PathVariable(value="idEquipo") Long idEquipo,
+                                   @PathVariable(value="idTarea") Long idTarea,
+                                   @PathVariable(value="idComentario") Long idComentario,
+                                   RedirectAttributes flash) {
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
+        ComentarioData comentario = comentarioService.findById(idComentario);
+        if (comentario == null || !idTarea.equals(comentario.getTareaId()))
+            throw new ComentarioNotFoundException();
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (!idUsuario.equals(comentario.getAutorId()))
+            throw new UsuarioNoAutorizadoException();
+        comentarioService.borrarComentario(idComentario, idUsuario);
+        flash.addFlashAttribute("mensaje", "Comentario borrado");
+        return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea;
     }
 
     @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/responsable")
