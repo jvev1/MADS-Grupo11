@@ -370,6 +370,23 @@ public class EquipoController {
         return "redirect:/equipos/" + idEquipo;
     }
 
+    @PostMapping("/equipos/{id}/traspasar")
+    public String traspasarResponsabilidad(@PathVariable(value="id") Long idEquipo,
+                                           @RequestParam(value="idUsuario") Long idNuevoResponsable,
+                                           RedirectAttributes flash) {
+        comprobarPuedeGestionar(idEquipo);
+        try {
+            equipoService.traspasarResponsabilidad(idEquipo, idNuevoResponsable);
+            UsuarioData nuevo = equipoService.responsableEquipo(idEquipo);
+            String nombre = (nuevo.getNombre() == null || nuevo.getNombre().trim().isEmpty())
+                    ? nuevo.getEmail() : nuevo.getNombre();
+            flash.addFlashAttribute("mensaje", "Ahora el responsable del equipo es " + nombre);
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
     // Endpoint JSON del tablero Kanban: cambia el estado de la tarea y devuelve el progreso
     // actualizado del equipo, para que la página lo pinte sin recargar
     @PatchMapping("/api/equipos/{idEquipo}/tareas/{idTarea}/estado")
