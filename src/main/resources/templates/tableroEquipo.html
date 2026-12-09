@@ -54,6 +54,8 @@
                               th:title="${numComentarios[tarea.id]} + ' comentarios'"><i class="bi bi-chat"></i> <span th:text="${numComentarios[tarea.id]}">0</span></span>
                         <!-- 016: etiqueta de prioridad -->
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 022: fecha límite -->
+                        <span th:replace="fragments :: fechaLimite (${tarea})"></span>
                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
                         <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
                     </div>
