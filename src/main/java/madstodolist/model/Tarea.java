@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -48,6 +49,9 @@ public class Tarea implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private PrioridadTarea prioridad = PrioridadTarea.MEDIA;
+
+    // 022: fecha límite de la tarea (opcional). En la BD es una columna de tipo date; null = sin fecha límite
+    private LocalDate fechaLimite;
 
     // 017: true si el usuario ha marcado la tarea con la estrella; por defecto false
     @Column(nullable = false)
@@ -151,6 +155,14 @@ public class Tarea implements Serializable {
 
     public void setPrioridad(PrioridadTarea prioridad) {
         this.prioridad = prioridad;
+    }
+
+    public LocalDate getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(LocalDate fechaLimite) {
+        this.fechaLimite = fechaLimite;
     }
 
     public boolean isDestacada() {
