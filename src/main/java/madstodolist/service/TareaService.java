@@ -243,6 +243,7 @@ public class TareaService {
                 throw new TareaServiceException("El responsable tiene que ser miembro del equipo");
             tarea.setResponsable(responsable);
         }
+        tarea.setAvisoDescartado(false);
         return modelMapper.map(tarea, TareaData.class);
     }
 
@@ -326,6 +327,7 @@ public class TareaService {
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
         tarea.setFechaLimite(fechaLimite);
+        tarea.setAvisoDescartado(false);
         return modelMapper.map(tarea, TareaData.class);
     }
 

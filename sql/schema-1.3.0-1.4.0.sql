@@ -41,6 +41,10 @@ ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (categoria_id) REFERENCES public.
 ALTER TABLE public.tareas
 ADD COLUMN fecha_limite date;
 
+-- 023 Avisos de incumplimiento: el responsable del equipo puede descartar el aviso de una tarea vencida
+ALTER TABLE public.tareas
+    ADD COLUMN aviso_descartado boolean NOT NULL DEFAULT false;
+
 -- 025 Responsable del equipo: quien lo crea (null = equipo antiguo, lo gestiona el administrador)
 ALTER TABLE public.equipos
     ADD COLUMN responsable_id bigint;
