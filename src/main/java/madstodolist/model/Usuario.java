@@ -27,6 +27,10 @@ public class Usuario implements Serializable {
     private boolean admin = false;
     private boolean bloqueado = false;
 
+    // 029: duraciones del pomodoro elegidas por el usuario (columnas pomodoro_* de la tabla usuarios)
+    @Embedded
+    private ConfiguracionPomodoro configuracionPomodoro = new ConfiguracionPomodoro();
+
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de tareas para que se carguen
     @OneToMany(mappedBy = "usuario")
@@ -100,6 +104,14 @@ public class Usuario implements Serializable {
 
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
+    }
+
+    public ConfiguracionPomodoro getConfiguracionPomodoro() {
+        return configuracionPomodoro;
+    }
+
+    public void setConfiguracionPomodoro(ConfiguracionPomodoro configuracionPomodoro) {
+        this.configuracionPomodoro = configuracionPomodoro;
     }
 
     // Getters y setters de la relación
