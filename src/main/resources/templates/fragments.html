@@ -29,9 +29,17 @@
             <ul class="navbar-nav mr-auto ml-lg-4">
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
                     <a class="nav-link"
-                       th:classappend="${(#strings.startsWith(uri, '/usuarios') and !#strings.contains(uri, '/categorias') and !#strings.contains(uri, '/resumen')) or #strings.startsWith(uri, '/tareas')} ? 'active'"
+                       th:classappend="${(#strings.startsWith(uri, '/usuarios') and !#strings.contains(uri, '/categorias') and !#strings.contains(uri, '/resumen') and !#strings.endsWith(uri, '/calendario')) or #strings.startsWith(uri, '/tareas')} ? 'active'"
                        th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">
                         <i class="bi bi-list-check"></i>Tareas
+                    </a>
+                </li>
+                <!-- 022: calendario de fechas límite -->
+                <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
+                    <a class="nav-link"
+                       th:classappend="${#strings.endsWith(uri, '/calendario')} ? 'active'"
+                       th:href="@{/usuarios/{id}/calendario(id=${session.idUsuarioLogeado})}">
+                        <i class="bi bi-calendar3"></i>Calendario
                     </a>
                 </li>
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
