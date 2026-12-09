@@ -92,6 +92,13 @@
     </div>
 </nav>
 
+<!-- 022: etiqueta con la fecha límite de una tarea. El color depende del plazo (vencida, hoy, en plazo...) -->
+<span th:fragment="fechaLimite (tarea)" th:if="${tarea.fechaLimite != null}" class="badge ml-2 badge-fecha"
+      th:classappend="${tarea.plazo.claseCss}"
+      th:title="${tarea.plazo.nombre}">
+    <i class="bi bi-calendar-event mr-1"></i><span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">01/01/2027</span>
+</span>
+
 <!-- Mensajes de éxito y de error: un único bloque para toda la aplicación -->
 <div th:fragment="alertas">
     <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">

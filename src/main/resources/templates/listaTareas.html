@@ -173,7 +173,10 @@
                         </form><!-- las hechas salen tachadas -->
                         <span th:text="${tarea.titulo}" th:classappend="${tarea.estado.name() == 'HECHA'} ? 'tarea-hecha'"></span>
                         <!-- 016: etiqueta de prioridad con su color -->
+
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 022: fecha límite -->
+                        <span th:replace="fragments :: fechaLimite (${tarea})"></span>
                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
                         <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
                     </td>
@@ -219,6 +222,8 @@
                         <span th:text="${tarea.titulo}"></span>
                         <!-- 016: etiqueta de prioridad -->
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 022: fecha límite -->
+                        <span th:replace="fragments :: fechaLimite (${tarea})"></span>
                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
                         <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
                     </td>

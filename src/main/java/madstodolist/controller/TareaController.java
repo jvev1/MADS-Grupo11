@@ -85,6 +85,9 @@ public class TareaController {
 
         // 016: la prioridad llega del desplegable del formulario
         TareaData tarea = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getPrioridad());
+        // 022: la fecha límite es opcional
+        if (tareaData.getFechaLimite() != null)
+            tareaService.establecerFechaLimite(tarea.getId(), tareaData.getFechaLimite());
         // 019: categoría elegida en el desplegable (si es "Sin categoría" llega null)
         if (tareaData.getCategoriaId() != null)
             tareaService.asignarCategoria(tarea.getId(), tareaData.getCategoriaId());
@@ -146,6 +149,7 @@ public class TareaController {
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad()); // 016: el desplegable sale con la prioridad actual
+        tareaData.setFechaLimite(tarea.getFechaLimite()); // 022: el campo de fecha sale con la fecha actual
         tareaData.setCategoriaId(tarea.getCategoriaId()); // 019: y la categoría actual
         model.addAttribute("categorias", categoriaService.categoriasUsuario(tarea.getUsuarioId()));
         return "formEditarTarea";
@@ -166,6 +170,8 @@ public class TareaController {
         comprobarCategoriaPropia(idUsuario, tareaData.getCategoriaId()); // 019
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad());
+        // 022: si el campo de fecha llega vacío, se quita la fecha límite
+        tareaService.establecerFechaLimite(idTarea, tareaData.getFechaLimite());
         // 019: guarda la categoría elegida; "Sin categoría" (null) se la quita
         tareaService.asignarCategoria(idTarea, tareaData.getCategoriaId());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");

@@ -15,7 +15,7 @@
                     <a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}"><i class="bi bi-arrow-left"></i> Mis tareas</a>
                 </div>
                 <h1>Editar tarea</h1>
-                <p>Cambia el título, la prioridad o la categoría y guarda los cambios.</p>
+                <p>Cambia el título, la prioridad, la categoría o la fecha límite y guarda los cambios.</p>
             </div>
         </div>
 
@@ -45,6 +45,11 @@
                             Aún no tienes categorías. Puedes crearlas en
                             <a th:href="@{/usuarios/{id}/categorias(id=${tarea.usuarioId})}">Mis categorías</a>.
                         </small>
+                    </div>
+                    <!-- 022: fecha límite (opcional) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="fechaLimite">Fecha límite <span class="text-muted">(opcional)</span></label>
+                        <input class="form-control" id="fechaLimite" type="date" th:field="*{fechaLimite}"/>
                     </div>
                     <div class="form-actions">
                         <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
