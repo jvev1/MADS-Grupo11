@@ -3,6 +3,8 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -59,6 +61,11 @@ public class Tarea implements Serializable {
     // 029: número de pomodoros terminados trabajando en la tarea; por defecto 0
     @Column(nullable = false)
     private int pomodoros = 0;
+
+    // 026: comentarios de la tarea (solo las de equipo tienen), del más antiguo al más reciente.
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    @OrderBy("fecha ASC, id ASC")
+    private List<Comentario> comentarios = new ArrayList<>();
 
 
     // Constructor vacío necesario para JPA/Hibernate.
@@ -173,6 +180,10 @@ public class Tarea implements Serializable {
     // 029: se llama cada vez que el usuario termina un pomodoro en esta tarea
     public void sumarPomodoro() {
         this.pomodoros++;
+    }
+
+    public List<Comentario> getComentarios() {
+        return comentarios;
     }
 
     @Override

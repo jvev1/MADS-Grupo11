@@ -80,7 +80,11 @@
                             <tr th:each="tarea : ${tareasEquipo}">
                                 <td>
                                     <div class="font-weight-bold">
-                                        <span th:text="${tarea.titulo}"></span>
+                                        <!-- 026: el título lleva al detalle de la tarea con sus comentarios -->
+                                        <a class="enlace-tarea" th:href="@{/equipos/{e}/tareas/{t}(e=${equipo.id},t=${tarea.id})}" th:text="${tarea.titulo}"></a>
+                                        <a class="num-comentarios ml-1" th:if="${numComentarios[tarea.id] > 0}"
+                                           th:href="@{/equipos/{e}/tareas/{t}(e=${equipo.id},t=${tarea.id})}"
+                                           th:title="${numComentarios[tarea.id]} + ' comentarios'"><i class="bi bi-chat"></i> <span th:text="${numComentarios[tarea.id]}">0</span></a>
                                         <!-- 016: etiqueta de prioridad -->
                                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
                                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
@@ -157,12 +161,22 @@
                             </div>
                             <div class="small text-muted text-truncate" th:text="${usuario.email}"></div>
                         </div>
-                        <form class="ml-auto pl-2" method="post" th:if="${puedeGestionar and usuario.id != equipo.responsableId}"
-                              th:action="@{/equipos/{e}/miembros/{u}/expulsar(e=${equipo.id},u=${usuario.id})}"
-                              onsubmit="return confirm('¿Seguro que quieres expulsar a este miembro del equipo? Sus tareas del equipo quedarán sin asignar.');">
-                            <button class="btn btn-outline-danger btn-sm" type="submit"
-                                    th:attr="aria-label='Expulsar a ' + ${usuario.email}"><i class="bi bi-person-dash"></i>Expulsar</button>
-                        </form>
+                        <div class="ml-auto pl-2 d-flex flex-nowrap" th:if="${puedeGestionar and usuario.id != equipo.responsableId}">
+                            <form class="mr-1" method="post"
+                                  th:action="@{/equipos/{e}/traspasar(e=${equipo.id})}"
+                                  th:data-aviso="${esResponsable} ? '¿Seguro que quieres que ' + ${usuario.email} + ' sea el responsable del equipo? Dejarás de poder gestionarlo.' : '¿Seguro que quieres que ' + ${usuario.email} + ' sea el responsable del equipo?'"
+                                  onsubmit="return confirm(this.dataset.aviso);">
+                                <input type="hidden" name="idUsuario" th:value="${usuario.id}">
+                                <button class="btn btn-outline-primary btn-sm btn-icon" type="submit" title="Hacer responsable"
+                                        th:attr="aria-label='Hacer responsable a ' + ${usuario.email}"><i class="bi bi-person-badge"></i></button>
+                            </form>
+                            <form method="post"
+                                  th:action="@{/equipos/{e}/miembros/{u}/expulsar(e=${equipo.id},u=${usuario.id})}"
+                                  onsubmit="return confirm('¿Seguro que quieres expulsar a este miembro del equipo? Sus tareas del equipo quedarán sin asignar.');">
+                                <button class="btn btn-outline-danger btn-sm" type="submit"
+                                        th:attr="aria-label='Expulsar a ' + ${usuario.email}"><i class="bi bi-person-dash"></i>Expulsar</button>
+                            </form>
+                        </div>
                     </li>
                 </ul>
                 <div class="empty-state py-4" th:if="${#lists.isEmpty(usuarios)}">

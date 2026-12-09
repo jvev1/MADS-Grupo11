@@ -140,6 +140,19 @@ public class EquipoService {
         return modelMapper.map(equipo.getResponsable(), UsuarioData.class);
     }
 
+    // Pone como responsable del equipo a uno de sus miembros. El antiguo responsable sigue siendo miembro
+    @Transactional
+    public EquipoData traspasarResponsabilidad(Long idEquipo, Long idNuevoResponsable) {
+        Equipo equipo = getEquipoOrThrow(idEquipo);
+        Usuario nuevo = getUsuarioOrThrow(idNuevoResponsable);
+        if (!equipo.getUsuarios().contains(nuevo))
+            throw new EquipoServiceException("El nuevo responsable tiene que ser miembro del equipo");
+        if (nuevo.equals(equipo.getResponsable()))
+            throw new EquipoServiceException("Ese usuario ya es el responsable del equipo");
+        equipo.setResponsable(nuevo);
+        return modelMapper.map(equipo, EquipoData.class);
+    }
+
 
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty())

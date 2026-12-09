@@ -56,3 +56,14 @@ ALTER TABLE public.usuarios
     ADD COLUMN pomodoro_ciclos integer NOT NULL DEFAULT 4;
 ALTER TABLE public.tareas
     ADD COLUMN pomodoros integer NOT NULL DEFAULT 0;
+
+-- 026 Comentarios en las tareas del equipo: autor, fecha y texto (máximo 500 caracteres)
+CREATE TABLE public.comentarios (
+    id bigserial PRIMARY KEY,
+    texto character varying(500) NOT NULL,
+    fecha timestamp without time zone NOT NULL,
+    tarea_id bigint NOT NULL,
+    autor_id bigint NOT NULL,
+    CONSTRAINT fk_comentarios_tarea FOREIGN KEY (tarea_id) REFERENCES public.tareas(id),
+    CONSTRAINT fk_comentarios_autor FOREIGN KEY (autor_id) REFERENCES public.usuarios(id)
+);

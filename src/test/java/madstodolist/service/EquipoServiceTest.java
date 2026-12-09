@@ -416,4 +416,123 @@ public class EquipoServiceTest {
         assertThat(equipoBd.getResponsableId()).isNull();
         assertThat(equipoService.usuariosEquipo(equipo.getId())).isEmpty();
     }
+
+    @Test
+    public void traspasarResponsabilidadCambiaElResponsable() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        UsuarioData miembro = registrarUsuario("miembro@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        // WHEN
+        equipoService.traspasarResponsabilidad(equipo.getId(), miembro.getId());
+
+        // THEN
+        // El nuevo es el responsable, el antiguo ya no, y los dos siguen siendo miembros
+        assertThat(equipoService.esResponsable(equipo.getId(), miembro.getId())).isTrue();
+        assertThat(equipoService.esResponsable(equipo.getId(), creador.getId())).isFalse();
+        assertThat(equipoService.esMiembro(equipo.getId(), miembro.getId())).isTrue();
+        assertThat(equipoService.esMiembro(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.numUsuariosEquipo(equipo.getId())).isEqualTo(2);
+    }
+
+    @Test
+    public void antiguoResponsablePuedeSalirTrasTraspasar() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        UsuarioData miembro = registrarUsuario("miembro@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.traspasarResponsabilidad(equipo.getId(), miembro.getId());
+
+        // WHEN
+        equipoService.eliminarUsuarioDeEquipo(equipo.getId(), creador.getId());
+
+        // THEN
+        // El antiguo ha salido; el nuevo responsable no puede salir
+        assertThat(equipoService.esMiembro(equipo.getId(), creador.getId())).isFalse();
+        assertThatThrownBy(() -> equipoService.eliminarUsuarioDeEquipo(equipo.getId(), miembro.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("responsable");
+        assertThat(equipoService.esMiembro(equipo.getId(), miembro.getId())).isTrue();
+    }
+
+    @Test
+    public void traspasarANoMiembroLanzaExcepcion() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        UsuarioData otro = registrarUsuario("otro@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+
+        // WHEN, THEN
+        assertThatThrownBy(() -> equipoService.traspasarResponsabilidad(equipo.getId(), otro.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("miembro");
+
+        // El responsable no cambia
+        assertThat(equipoService.esResponsable(equipo.getId(), creador.getId())).isTrue();
+        assertThat(equipoService.esMiembro(equipo.getId(), otro.getId())).isFalse();
+    }
+
+    @Test
+    public void traspasarAlMismoResponsableLanzaExcepcion() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+
+        // WHEN, THEN
+        assertThatThrownBy(() -> equipoService.traspasarResponsabilidad(equipo.getId(), creador.getId()))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("ya es el responsable");
+        assertThat(equipoService.esResponsable(equipo.getId(), creador.getId())).isTrue();
+    }
+
+    @Test
+    public void traspasarConEquipoOUsuarioInexistenteLanzaExcepcion() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+
+        // WHEN, THEN
+        assertThatThrownBy(() -> equipoService.traspasarResponsabilidad(equipo.getId() + 1000, creador.getId()))
+                .isInstanceOf(EquipoServiceException.class);
+        assertThatThrownBy(() -> equipoService.traspasarResponsabilidad(equipo.getId(), creador.getId() + 1000))
+                .isInstanceOf(EquipoServiceException.class);
+        assertThat(equipoService.esResponsable(equipo.getId(), creador.getId())).isTrue();
+    }
+
+    @Test
+    public void asignarResponsableAEquipoSinResponsable() {
+        // GIVEN
+        // Un equipo antiguo, sin responsable, con un miembro
+        UsuarioData usuario = registrarUsuario("user@ua", "Ana");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto antiguo");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), usuario.getId());
+
+        // WHEN
+        equipoService.traspasarResponsabilidad(equipo.getId(), usuario.getId());
+
+        // THEN
+        assertThat(equipoService.esResponsable(equipo.getId(), usuario.getId())).isTrue();
+        assertThat(equipoService.responsableEquipo(equipo.getId()).getId()).isEqualTo(usuario.getId());
+    }
+
+    @Test
+    public void recuperarEquipoDevuelveElNuevoResponsable() {
+        // GIVEN
+        UsuarioData creador = registrarUsuario("creador@ua", "Ana");
+        UsuarioData miembro = registrarUsuario("miembro@ua", "Luis");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, creador.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        // WHEN
+        EquipoData devuelto = equipoService.traspasarResponsabilidad(equipo.getId(), miembro.getId());
+
+        // THEN
+        assertThat(devuelto.getResponsableId()).isEqualTo(miembro.getId());
+        EquipoData equipoBd = equipoService.recuperarEquipo(equipo.getId());
+        assertThat(equipoBd.getResponsableId()).isEqualTo(miembro.getId());
+        assertThat(equipoBd.getResponsableNombre()).isEqualTo("Luis");
+    }
 }

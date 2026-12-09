@@ -49,7 +49,9 @@
                 <article class="kanban-card" draggable="true" th:each="tarea : ${columna.value}"
                          th:attr="data-tarea-id=${tarea.id}">
                     <div class="kanban-titulo">
-                        <span th:text="${tarea.titulo}"></span>
+                        <a class="enlace-tarea" draggable="false" th:href="@{/equipos/{e}/tareas/{t}(e=${equipo.id},t=${tarea.id})}" th:text="${tarea.titulo}"></a>
+                        <span class="num-comentarios ml-1" th:if="${numComentarios[tarea.id] > 0}"
+                              th:title="${numComentarios[tarea.id]} + ' comentarios'"><i class="bi bi-chat"></i> <span th:text="${numComentarios[tarea.id]}">0</span></span>
                         <!-- 016: etiqueta de prioridad -->
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
