@@ -305,6 +305,9 @@
 </script>
 <script th:src="@{/js/creacion-rapida.js}"></script>
 
+<!-- Mantiene la posición de la página al pulsar una acción (no vuelve arriba) -->
+<script th:src="@{/js/mantener-scroll.js}"></script>
+
 <!-- 028: celebración al terminar todas las tareas (solo cuando llega el aviso "celebrar") -->
 <th:block th:if="${celebrar}">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
