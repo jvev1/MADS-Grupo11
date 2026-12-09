@@ -140,8 +140,7 @@ public class EquipoService {
         return modelMapper.map(equipo.getResponsable(), UsuarioData.class);
     }
 
-    // 031: pone como responsable del equipo a uno de sus miembros. El antiguo responsable sigue siendo miembro.
-    // Quién puede hacerlo (responsable o admin) se comprueba en el controller, como al editar o expulsar
+    // Pone como responsable del equipo a uno de sus miembros. El antiguo responsable sigue siendo miembro
     @Transactional
     public EquipoData traspasarResponsabilidad(Long idEquipo, Long idNuevoResponsable) {
         Equipo equipo = getEquipoOrThrow(idEquipo);

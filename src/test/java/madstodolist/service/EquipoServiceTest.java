@@ -417,8 +417,6 @@ public class EquipoServiceTest {
         assertThat(equipoService.usuariosEquipo(equipo.getId())).isEmpty();
     }
 
-    // 031 Traspasar la responsabilidad del equipo
-
     @Test
     public void traspasarResponsabilidadCambiaElResponsable() {
         // GIVEN
