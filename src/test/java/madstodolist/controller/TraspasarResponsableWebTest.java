@@ -14,10 +14,15 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -253,5 +258,134 @@ public class TraspasarResponsableWebTest {
         // WHEN, THEN
         this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/traspasar"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    public void responsableVeBotonHacerResponsableEnLosDemas() throws Exception {
+        // GIVEN
+        UsuarioData responsable = addUsuarioBD("resp@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, responsable.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(responsable.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("action=\"/equipos/" + equipo.getId() + "/traspasar\""),
+                        containsString("Hacer responsable a miembro@umh.es"),
+                        not(containsString("Hacer responsable a resp@umh.es")))));
+    }
+
+    @Test
+    public void miembroNormalNoVeBotonHacerResponsable() throws Exception {
+        // GIVEN
+        UsuarioData responsable = addUsuarioBD("resp@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        UsuarioData otro = addUsuarioBD("otro@umh.es");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, responsable.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), otro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembro.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("/traspasar")),
+                        not(containsString("Hacer responsable")))));
+    }
+
+    @Test
+    public void adminVeBotonEnTodosLosMiembrosSiNoHayResponsable() throws Exception {
+        // GIVEN
+        UsuarioData admin = addAdminBD("admin@umh.es");
+        UsuarioData miembro1 = addUsuarioBD("miembro1@umh.es");
+        UsuarioData miembro2 = addUsuarioBD("miembro2@umh.es");
+        EquipoData antiguo = equipoService.crearEquipo("Proyecto antiguo");
+        equipoService.añadirUsuarioAEquipo(antiguo.getId(), miembro1.getId());
+        equipoService.añadirUsuarioAEquipo(antiguo.getId(), miembro2.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(admin.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/equipos/" + antiguo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Hacer responsable a miembro1@umh.es"),
+                        containsString("Hacer responsable a miembro2@umh.es"))));
+    }
+
+    @Test
+    public void paginaEquipoMuestraElNuevoResponsable() throws Exception {
+        // GIVEN
+        UsuarioData responsable = addUsuarioBD("resp@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, responsable.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(responsable.getId());
+
+        // WHEN
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/traspasar")
+                .param("idUsuario", miembro.getId().toString()));
+
+        // THEN
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("esResponsable", false))
+                .andExpect(content().string(allOf(
+                        containsString("Responsable del equipo:"),
+                        containsString("<span class=\"font-weight-bold\">miembro@umh.es</span>"),
+                        not(containsString("Editar equipo")),
+                        not(containsString("/traspasar")))));
+    }
+
+    @Test
+    public void listadoEquiposMuestraSalirAlAntiguoResponsable() throws Exception {
+        // GIVEN
+        UsuarioData responsable = addUsuarioBD("resp@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, responsable.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+        equipoService.traspasarResponsabilidad(equipo.getId(), miembro.getId());
+
+        // WHEN, THEN
+        when(managerUserSession.usuarioLogeado()).thenReturn(responsable.getId());
+        this.mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("/equipos/" + equipo.getId() + "/salir"),
+                        not(containsString("/equipos/" + equipo.getId() + "/editar")))));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembro.getId());
+        this.mockMvc.perform(get("/equipos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("/equipos/" + equipo.getId() + "/salir")),
+                        containsString("/equipos/" + equipo.getId() + "/editar"))));
+    }
+
+    @Test
+    public void avisoDeConfirmacionSegunQuienLoVe() throws Exception {
+        // GIVEN
+        UsuarioData admin = addAdminBD("admin@umh.es");
+        UsuarioData responsable = addUsuarioBD("resp@umh.es");
+        UsuarioData miembro = addUsuarioBD("miembro@umh.es");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", null, responsable.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), miembro.getId());
+
+        // WHEN, THEN
+        when(managerUserSession.usuarioLogeado()).thenReturn(responsable.getId());
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(content().string(allOf(
+                        containsString("data-aviso=\"¿Seguro que quieres que miembro@umh.es sea el responsable del equipo?"),
+                        containsString("Dejarás de poder gestionarlo."),
+                        containsString("onsubmit=\"return confirm(this.dataset.aviso);\""))));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(admin.getId());
+        this.mockMvc.perform(get("/equipos/" + equipo.getId()))
+                .andExpect(content().string(allOf(
+                        containsString("data-aviso=\"¿Seguro que quieres que miembro@umh.es sea el responsable del equipo?\""),
+                        not(containsString("Dejarás de poder gestionarlo.")))));
     }
 }
