@@ -28,4 +28,6 @@ Una vez lanzada la aplicación puedes abrir un navegador y probar la página de 
 
 - [http://localhost:8080/login](http://localhost:8080/login)
 
-Trello: https://trello.com/b/IREzSXoz
+Tablero Trello del equipo: https://trello.com/b/YmyPGOol/mads-grupo11
+
+Documentación de las prácticas en la carpeta [`doc`](doc/) ([práctica 5](doc/practica5.md)).
