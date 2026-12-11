@@ -14,6 +14,8 @@ public class UsuarioData {
     private boolean admin = false;
     private boolean bloqueado = false;
 
+    private boolean tieneFoto = false;   // 024: true si el usuario ha subido una foto de perfil
+
     // Getters y setters
 
     public Long getId() {
@@ -59,6 +61,15 @@ public class UsuarioData {
     public void setAdmin(boolean admin) {
         this.admin = admin;
     }
+
+    public boolean isTieneFoto() {
+        return tieneFoto;
+    }
+
+    public void setTieneFoto(boolean tieneFoto) {
+        this.tieneFoto = tieneFoto;
+    }
+
 
     public boolean isBloqueado() {
         return bloqueado;
