@@ -16,7 +16,7 @@
                 <p>Tus datos personales en ToDoList.</p>
             </div>
         </div>
-
+        <div th:replace="fragments :: alertas"></div>
         <div class="card">
             <!-- Cabecera de perfil -->
             <div class="card-body p-4 text-center border-bottom">
@@ -42,6 +42,10 @@
                 </li>
             </ul>
             <div class="card-body">
+                <!-- 024: editar nombre, fecha de nacimiento y foto -->
+                <a class="btn btn-outline-secondary btn-block mb-2" th:href="@{/cuenta/editar}">
+                    <i class="bi bi-pencil"></i>Editar perfil
+                </a>
                 <!-- Vuelve a la lista de tareas del propio usuario -->
                 <a class="btn btn-primary btn-block" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
                     <i class="bi bi-list-check"></i>Volver a mis tareas
