@@ -57,6 +57,10 @@ public class Tarea implements Serializable {
     @Column(nullable = false)
     private boolean destacada = false;
 
+    // 023: el responsable del equipo ha descartado el aviso de que esta tarea está vencida
+    @Column(nullable = false)
+    private boolean avisoDescartado = false;
+
     // 019: categoría personalizada de la tarea. Si es null, la tarea no tiene categoría
     @ManyToOne
     @JoinColumn(name = "categoria_id")
@@ -171,6 +175,15 @@ public class Tarea implements Serializable {
 
     public void setDestacada(boolean destacada) {
         this.destacada = destacada;
+    }
+
+
+    public boolean isAvisoDescartado() {
+        return avisoDescartado;
+    }
+
+    public void setAvisoDescartado(boolean avisoDescartado) {
+        this.avisoDescartado = avisoDescartado;
     }
 
     public Categoria getCategoria() {

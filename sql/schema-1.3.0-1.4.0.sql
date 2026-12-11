@@ -48,6 +48,10 @@ ALTER TABLE public.usuarios
 ALTER TABLE public.usuarios
     ADD COLUMN foto_tipo character varying(50);
 
+-- 023 Avisos de incumplimiento: el responsable del equipo puede descartar el aviso de una tarea vencida
+ALTER TABLE public.tareas
+    ADD COLUMN aviso_descartado boolean NOT NULL DEFAULT false;
+
 -- 025 Responsable del equipo: quien lo crea (null = equipo antiguo, lo gestiona el administrador)
 ALTER TABLE public.equipos
     ADD COLUMN responsable_id bigint;
