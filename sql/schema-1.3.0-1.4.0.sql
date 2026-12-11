@@ -41,6 +41,13 @@ ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (categoria_id) REFERENCES public.
 ALTER TABLE public.tareas
 ADD COLUMN fecha_limite date;
 
+
+-- 024 Editar el perfil de usuario: foto de perfil (opcional), guardada en la BD junto con su tipo de imagen
+ALTER TABLE public.usuarios
+    ADD COLUMN foto bytea;
+ALTER TABLE public.usuarios
+    ADD COLUMN foto_tipo character varying(50);
+
 -- 023 Avisos de incumplimiento: el responsable del equipo puede descartar el aviso de una tarea vencida
 ALTER TABLE public.tareas
     ADD COLUMN aviso_descartado boolean NOT NULL DEFAULT false;

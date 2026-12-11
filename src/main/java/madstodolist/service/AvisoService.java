@@ -92,6 +92,15 @@ public class AvisoService {
         return aviso;
     }
 
+    // Si el usuario es responsable de algún equipo. El menú solo enseña el enlace "Avisos" a esos usuarios,
+    // porque son los únicos que reciben avisos
+    @Transactional(readOnly = true)
+    public boolean esResponsableDeAlgunEquipo(Long idUsuario) {
+        Usuario usuario = idUsuario == null ? null : usuarioRepository.findById(idUsuario).orElse(null);
+        return usuario != null && usuario.getEquipos().stream().anyMatch(e -> usuario.equals(e.getResponsable()));
+    }
+
+
     // Número de avisos pendientes de un usuario (es el número que sale en el menú).
     // Si no hay usuario o no es responsable de ningún equipo, 0
     @Transactional(readOnly = true)

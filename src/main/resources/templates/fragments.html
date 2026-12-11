@@ -70,9 +70,10 @@
 
             <!-- derecha: usuario -->
             <ul class="navbar-nav align-items-lg-center">
-                <!-- 023: avisos de incumplimiento. El enlace sale siempre al usuario logeado; el número rojo
-                solo si hay avisos pendientes. El número lo calcula AvisoService -->
-                <th:block th:if="${session.idUsuarioLogeado != null}"
+                <!-- 023: avisos de incumplimiento. El enlace sale solo a quien es responsable de algún equipo
+(los únicos que reciben avisos); el número rojo, solo si hay avisos pendientes.
+Los dos datos los calcula AvisoService -->
+                <th:block th:if="${session.idUsuarioLogeado != null and @avisoService.esResponsableDeAlgunEquipo(session.idUsuarioLogeado)}"
                           th:with="numAvisos=${@avisoService.numAvisosPendientes(session.idUsuarioLogeado)}">
                     <li class="nav-item mr-lg-2">
                         <a class="nav-link"
@@ -93,10 +94,14 @@
                     </a>
                 </li>
                 <!-- Usuario logeado: avatar con la inicial + desplegable -->
-                <li class="nav-item dropdown" th:if="${session.idUsuarioLogeado != null}">
+                <li class="nav-item dropdown" th:if="${session.idUsuarioLogeado != null}"
+                    th:with="tieneFoto=${@usuarioService.tieneFoto(session.idUsuarioLogeado)}">
                     <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="menuUsuario"
                        role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        <span class="avatar mr-2"
+                        <!-- 024: la foto de perfil; si no hay, la inicial del nombre -->
+                        <img th:if="${tieneFoto}" class="avatar mr-2" alt="Tu foto de perfil"
+                             th:src="@{/usuarios/{id}/foto(id=${session.idUsuarioLogeado})}">
+                        <span th:unless="${tieneFoto}" class="avatar mr-2"
                               th:text="${#strings.isEmpty(session.nombreUsuarioLogeado)} ? '?' : ${#strings.substring(session.nombreUsuarioLogeado, 0, 1)}">J</span>
                         <span th:text="${session.nombreUsuarioLogeado}">Usuario</span>
                     </a>
