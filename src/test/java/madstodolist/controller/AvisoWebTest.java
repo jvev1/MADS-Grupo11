@@ -186,10 +186,11 @@ public class AvisoWebTest {
         assertThat(equipoService.esMiembro(equipo.getId(), luis.getId())).isTrue();
     }
     @Test
-    public void elMenuTieneSiempreElEnlaceAAvisosAunqueNoHayaAvisos() throws Exception {
+    public void elResponsableSinAvisosVeElEnlaceSinElNumero() throws Exception {
         // GIVEN
-        // Ana está logeada pero no tiene ningún aviso
+        // Ana es responsable de un equipo (lo ha creado) pero no tiene ningún aviso
         UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        equipoService.crearEquipo("Proyecto A", null, ana.getId());
 
         // WHEN, THEN
         // el enlace sale, pero sin el número
@@ -199,6 +200,27 @@ public class AvisoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("Avisos de incumplimiento"),
                         not(containsString("id=\"num-avisos\"")))));
+    }
+
+    @Test
+    public void quienNoEsResponsableDeNingunEquipoNoVeElEnlaceAAvisos() throws Exception {
+        // GIVEN
+        // Luis es solo miembro del equipo de Ana y Eva no está en ningún equipo
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        UsuarioData luis = addUsuarioBD("luis@ua", "Luis");
+        UsuarioData eva = addUsuarioBD("eva@ua", "Eva");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto A", null, ana.getId());
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), luis.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/about")
+                        .sessionAttr("idUsuarioLogeado", luis.getId())
+                        .sessionAttr("nombreUsuarioLogeado", "Luis"))
+                .andExpect(content().string(not(containsString("Avisos de incumplimiento"))));
+        this.mockMvc.perform(get("/about")
+                        .sessionAttr("idUsuarioLogeado", eva.getId())
+                        .sessionAttr("nombreUsuarioLogeado", "Eva"))
+                .andExpect(content().string(not(containsString("Avisos de incumplimiento"))));
     }
 
     @Test

@@ -97,6 +97,29 @@ public class AvisoServiceTest {
     }
 
     @Test
+    public void soloElResponsableDeAlgunEquipoEsResponsable() {
+        // GIVEN
+        UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
+        UsuarioData luis = addUsuarioBD("luis@ua", "Luis");
+        UsuarioData eva = addUsuarioBD("eva@ua", "Eva");
+        EquipoData equipo = equipoConAnaYLuis(ana, luis);
+
+        // WHEN, THEN
+        assertThat(avisoService.esResponsableDeAlgunEquipo(ana.getId())).isTrue();
+        // Luis es miembro, Eva no está en ningún equipo y sin usuario tampoco
+        assertThat(avisoService.esResponsableDeAlgunEquipo(luis.getId())).isFalse();
+        assertThat(avisoService.esResponsableDeAlgunEquipo(eva.getId())).isFalse();
+        assertThat(avisoService.esResponsableDeAlgunEquipo(null)).isFalse();
+        assertThat(avisoService.esResponsableDeAlgunEquipo(999L)).isFalse();
+
+        // si Ana traspasa la responsabilidad a Luis, cambian los papeles
+        equipoService.traspasarResponsabilidad(equipo.getId(), luis.getId());
+        assertThat(avisoService.esResponsableDeAlgunEquipo(ana.getId())).isFalse();
+        assertThat(avisoService.esResponsableDeAlgunEquipo(luis.getId())).isTrue();
+    }
+
+
+    @Test
     public void sinAvisoSiLaTareaEstaEnPlazoHechaSinAsignarOSinFecha() {
         // GIVEN
         UsuarioData ana = addUsuarioBD("ana@ua", "Ana");
