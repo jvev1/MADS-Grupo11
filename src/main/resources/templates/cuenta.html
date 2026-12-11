@@ -20,7 +20,10 @@
         <div class="card">
             <!-- Cabecera de perfil -->
             <div class="card-body p-4 text-center border-bottom">
-                <span class="avatar avatar-lg mb-3"
+                <!-- 024: la foto de perfil; si no hay, la inicial del nombre -->
+                <img th:if="${usuario.tieneFoto}" class="avatar avatar-lg mb-3" alt="Tu foto de perfil"
+                     th:src="@{/usuarios/{id}/foto(id=${usuario.id})}">
+                <span th:unless="${usuario.tieneFoto}" class="avatar avatar-lg mb-3"
                       th:text="${#strings.isEmpty(usuario.nombre)} ? ${#strings.substring(usuario.email, 0, 1)} : ${#strings.substring(usuario.nombre, 0, 1)}">A</span>
                 <h2 class="h5 mb-1" th:text="${usuario.nombre}"></h2>
                 <div class="text-muted" th:text="${usuario.email}"></div>

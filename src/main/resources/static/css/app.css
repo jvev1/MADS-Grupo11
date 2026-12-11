@@ -136,6 +136,9 @@ a:hover { color: var(--c-accent-hover); text-decoration: none; }
 }
 .avatar-lg { width: 72px; height: 72px; font-size: 1.75rem; }
 
+/* 024: avatar con la foto de perfil (la imagen se recorta para llenar el círculo) */
+img.avatar { object-fit: cover; }
+
 /* ---------- Cabecera de página ---------- */
 .page-header {
   display: flex;

@@ -308,6 +308,63 @@ public class PerfilWebTest {
     }
 
     @Test
+    public void cuentaMuestraLaFotoSiLaHay() throws Exception {
+        // GIVEN
+        UsuarioData ana = addUsuarioBD();
+        usuarioService.guardarFoto(ana.getId(), PNG);
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        // en vez de la inicial, la cabecera de la cuenta lleva la imagen
+        this.mockMvc.perform(get("/cuenta"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("<img"),
+                        containsString("/usuarios/" + ana.getId() + "/foto"))));
+    }
+
+    @Test
+    public void cuentaSinFotoMuestraLaInicial() throws Exception {
+        // GIVEN
+        UsuarioData ana = addUsuarioBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/cuenta"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("/usuarios/" + ana.getId() + "/foto"))));
+    }
+
+    @Test
+    public void elMenuMuestraLaFotoDelUsuarioLogeado() throws Exception {
+        // GIVEN
+        UsuarioData ana = addUsuarioBD();
+        usuarioService.guardarFoto(ana.getId(), PNG);
+
+        // WHEN, THEN
+        // el avatar del menú, en cualquier página, es la foto
+        this.mockMvc.perform(get("/about")
+                        .sessionAttr("idUsuarioLogeado", ana.getId())
+                        .sessionAttr("nombreUsuarioLogeado", "Ana"))
+                .andExpect(content().string(containsString("/usuarios/" + ana.getId() + "/foto")));
+    }
+
+    @Test
+    public void elMenuSinFotoMuestraLaInicialDelNombre() throws Exception {
+        // GIVEN
+        UsuarioData ana = addUsuarioBD();
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/about")
+                        .sessionAttr("idUsuarioLogeado", ana.getId())
+                        .sessionAttr("nombreUsuarioLogeado", "Ana"))
+                .andExpect(content().string(allOf(
+                        containsString("class=\"avatar mr-2\""),
+                        not(containsString("/usuarios/" + ana.getId() + "/foto")))));
+    }
+
+
+    @Test
     public void elCorreoNoSePuedeCambiarDesdeElFormulario() throws Exception {
         // GIVEN
         UsuarioData ana = addUsuarioBD();
