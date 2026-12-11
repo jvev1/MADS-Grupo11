@@ -69,6 +69,19 @@
 
             <!-- derecha: usuario -->
             <ul class="navbar-nav align-items-lg-center">
+                <!-- 023: avisos de incumplimiento. El enlace sale siempre al usuario logeado; el número rojo
+                solo si hay avisos pendientes. El número lo calcula AvisoService -->
+                <th:block th:if="${session.idUsuarioLogeado != null}"
+                          th:with="numAvisos=${@avisoService.numAvisosPendientes(session.idUsuarioLogeado)}">
+                    <li class="nav-item mr-lg-2">
+                        <a class="nav-link"
+                           th:classappend="${#strings.startsWith(uri, '/avisos')} ? 'active'"
+                           th:href="@{/avisos}" title="Avisos de incumplimiento" aria-label="Avisos de incumplimiento">
+                            <i class="bi bi-bell"></i>Avisos
+                            <span class="badge badge-danger ml-1" id="num-avisos" th:if="${numAvisos > 0}" th:text="${numAvisos}">1</span>
+                        </a>
+                    </li>
+                </th:block>
                 <!-- Usuario logeado: avatar con la inicial + desplegable -->
                 <li class="nav-item dropdown" th:if="${session.idUsuarioLogeado != null}">
                     <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="menuUsuario"
