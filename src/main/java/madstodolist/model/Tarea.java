@@ -66,6 +66,10 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
 
+    // 029: número de pomodoros terminados trabajando en la tarea; por defecto 0
+    @Column(nullable = false)
+    private int pomodoros = 0;
+
     // 026: comentarios de la tarea (solo las de equipo tienen), del más antiguo al más reciente.
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.REMOVE, orphanRemoval = true)
     @OrderBy("fecha ASC, id ASC")
@@ -188,6 +192,19 @@ public class Tarea implements Serializable {
 
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
+    }
+
+    public int getPomodoros() {
+        return pomodoros;
+    }
+
+    public void setPomodoros(int pomodoros) {
+        this.pomodoros = pomodoros;
+    }
+
+    // 029: se llama cada vez que el usuario termina un pomodoro en esta tarea
+    public void sumarPomodoro() {
+        this.pomodoros++;
     }
 
     public List<Comentario> getComentarios() {

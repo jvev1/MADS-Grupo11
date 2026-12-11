@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- 029 Pomodoro en las tareas: el usuario elige sus duraciones -->
+<head th:replace="fragments :: head (titulo='Configurar pomodoro')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+
+<main class="container" th:with="P=${T(madstodolist.service.PomodoroService)}">
+    <div class="form-card mx-auto">
+
+        <div class="page-header">
+            <div>
+                <div class="breadcrumb-mini">
+                    <a th:href="@{/usuarios/{id}/tareas(id=${idUsuario})}"><i class="bi bi-arrow-left"></i> Mis tareas</a>
+                </div>
+                <h1>Configurar pomodoro</h1>
+                <p>Bloques de concentración con descansos. Elige cuánto dura cada uno.</p>
+            </div>
+        </div>
+
+        <div class="alert alert-danger" role="alert" th:if="${error != null}">
+            <i class="bi bi-exclamation-circle-fill"></i><span th:text="${error}"></span>
+        </div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post" th:action="@{/pomodoro}" th:object="${pomodoroData}" id="form-pomodoro">
+                    <div class="form-row">
+                        <div class="form-group col-sm-6">
+                            <label for="trabajo"><i class="bi bi-lightning-charge mr-1 text-muted"></i>Concentración</label>
+                            <div class="input-group">
+                                <input class="form-control" id="trabajo" type="number" th:field="*{trabajo}" required
+                                       th:min="${P.TRABAJO_MIN}" th:max="${P.TRABAJO_MAX}">
+                                <div class="input-group-append"><span class="input-group-text">min</span></div>
+                            </div>
+                            <small class="form-text" th:text="'Entre ' + ${P.TRABAJO_MIN} + ' y ' + ${P.TRABAJO_MAX} + ' minutos'"></small>
+                        </div>
+                        <div class="form-group col-sm-6">
+                            <label for="descanso"><i class="bi bi-cup-hot mr-1 text-muted"></i>Descanso</label>
+                            <div class="input-group">
+                                <input class="form-control" id="descanso" type="number" th:field="*{descanso}" required
+                                       th:min="${P.DESCANSO_MIN}" th:max="${P.DESCANSO_MAX}">
+                                <div class="input-group-append"><span class="input-group-text">min</span></div>
+                            </div>
+                            <small class="form-text" th:text="'Entre ' + ${P.DESCANSO_MIN} + ' y ' + ${P.DESCANSO_MAX} + ' minutos'"></small>
+                        </div>
+                        <div class="form-group col-sm-6">
+                            <label for="descansoLargo"><i class="bi bi-moon-stars mr-1 text-muted"></i>Descanso largo</label>
+                            <div class="input-group">
+                                <input class="form-control" id="descansoLargo" type="number" th:field="*{descansoLargo}" required
+                                       th:min="${P.DESCANSO_LARGO_MIN}" th:max="${P.DESCANSO_LARGO_MAX}">
+                                <div class="input-group-append"><span class="input-group-text">min</span></div>
+                            </div>
+                            <small class="form-text" th:text="'Entre ' + ${P.DESCANSO_LARGO_MIN} + ' y ' + ${P.DESCANSO_LARGO_MAX} + ' minutos'"></small>
+                        </div>
+                        <div class="form-group col-sm-6">
+                            <label for="ciclos"><i class="bi bi-arrow-repeat mr-1 text-muted"></i>Descanso largo cada</label>
+                            <div class="input-group">
+                                <input class="form-control" id="ciclos" type="number" th:field="*{ciclos}" required
+                                       th:min="${P.CICLOS_MIN}" th:max="${P.CICLOS_MAX}">
+                                <div class="input-group-append"><span class="input-group-text">pomodoros</span></div>
+                            </div>
+                            <small class="form-text" th:text="'Entre ' + ${P.CICLOS_MIN} + ' y ' + ${P.CICLOS_MAX}"></small>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button class="btn btn-link mr-auto px-0" type="button" id="valores-clasicos">
+                            <i class="bi bi-arrow-counterclockwise"></i>Valores clásicos
+                        </button>
+                        <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${idUsuario})}">Cancelar</a>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i>Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <p class="small text-muted text-center mt-3">
+            Si tienes un pomodoro en marcha, el cambio se aplica a partir del siguiente.
+        </p>
+    </div>
+</main>
+
+<div th:replace="fragments :: footer"></div>
+<div th:replace="fragments::javascript"/>
+
+<!-- Rellena el formulario con el pomodoro clásico (25 / 5 / 15, descanso largo cada 4). Hay que pulsar Guardar -->
+<script>
+    document.getElementById('valores-clasicos').addEventListener('click', function () {
+        document.getElementById('trabajo').value = 25;
+        document.getElementById('descanso').value = 5;
+        document.getElementById('descansoLargo').value = 15;
+        document.getElementById('ciclos').value = 4;
+    });
+</script>
+
+</body>
+</html>

@@ -12,6 +12,7 @@ import madstodolist.model.PrioridadTarea;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.CategoriaServiceException;
 import madstodolist.service.CreacionRapidaService;
+import madstodolist.service.PomodoroService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
@@ -44,6 +45,9 @@ public class TareaController {
 
     @Autowired
     CreacionRapidaService creacionRapidaService;
+
+    @Autowired
+    PomodoroService pomodoroService;   // 029
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
@@ -132,6 +136,7 @@ public class TareaController {
         model.addAttribute("hayFiltros", hayFiltros);
                 model.addAttribute("tareasAsignadas", tareaService.tareasAsignadas(idUsuario));
         model.addAttribute("progreso", tareaService.progresoUsuario(idUsuario)); // 020: barra de progreso
+        model.addAttribute("pomodoro", pomodoroService.configuracion(idUsuario)); // 029: minutos del pomodoro
         return "listaTareas";
     }
 

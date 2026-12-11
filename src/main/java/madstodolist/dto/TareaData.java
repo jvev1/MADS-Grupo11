@@ -36,6 +36,7 @@ public class TareaData implements Serializable {
     private Long categoriaId;
     private String categoriaNombre;
     private ColorCategoria categoriaColor;
+    private int pomodoros;            // 029: pomodoros terminados en la tarea
     // Getters y setters
 
     public Long getId() {
@@ -164,6 +165,14 @@ public class TareaData implements Serializable {
 
     public void setCategoriaColor(ColorCategoria categoriaColor) {
         this.categoriaColor = categoriaColor;
+    }
+
+    public int getPomodoros() {
+        return pomodoros;
+    }
+
+    public void setPomodoros(int pomodoros) {
+        this.pomodoros = pomodoros;
     }
     @Override
     public boolean equals(Object o) {
