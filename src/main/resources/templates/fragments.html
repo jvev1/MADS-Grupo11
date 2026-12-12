@@ -8,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/bootstrap-icons.min.css}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/pomodoro.css}">
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
 </head>
 
@@ -29,9 +30,17 @@
             <ul class="navbar-nav mr-auto ml-lg-4">
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
                     <a class="nav-link"
-                       th:classappend="${(#strings.startsWith(uri, '/usuarios') and !#strings.contains(uri, '/categorias') and !#strings.contains(uri, '/resumen')) or #strings.startsWith(uri, '/tareas')} ? 'active'"
+                       th:classappend="${(#strings.startsWith(uri, '/usuarios') and !#strings.contains(uri, '/categorias') and !#strings.contains(uri, '/resumen') and !#strings.endsWith(uri, '/calendario')) or #strings.startsWith(uri, '/tareas')} ? 'active'"
                        th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">
                         <i class="bi bi-list-check"></i>Tareas
+                    </a>
+                </li>
+                <!-- 022: calendario de fechas límite -->
+                <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
+                    <a class="nav-link"
+                       th:classappend="${#strings.endsWith(uri, '/calendario')} ? 'active'"
+                       th:href="@{/usuarios/{id}/calendario(id=${session.idUsuarioLogeado})}">
+                        <i class="bi bi-calendar3"></i>Calendario
                     </a>
                 </li>
                 <li class="nav-item" th:if="${session.idUsuarioLogeado != null}">
@@ -61,16 +70,44 @@
 
             <!-- derecha: usuario -->
             <ul class="navbar-nav align-items-lg-center">
+                <!-- 023: avisos de incumplimiento. El enlace sale solo a quien es responsable de algún equipo
+(los únicos que reciben avisos); el número rojo, solo si hay avisos pendientes.
+Los dos datos los calcula AvisoService -->
+                <th:block th:if="${session.idUsuarioLogeado != null and @avisoService.esResponsableDeAlgunEquipo(session.idUsuarioLogeado)}"
+                          th:with="numAvisos=${@avisoService.numAvisosPendientes(session.idUsuarioLogeado)}">
+                    <li class="nav-item mr-lg-2">
+                        <a class="nav-link"
+                           th:classappend="${#strings.startsWith(uri, '/avisos')} ? 'active'"
+                           th:href="@{/avisos}" title="Avisos de incumplimiento" aria-label="Avisos de incumplimiento">
+                            <i class="bi bi-bell"></i>Avisos
+                            <span class="badge badge-danger ml-1" id="num-avisos" th:if="${numAvisos > 0}" th:text="${numAvisos}">1</span>
+                        </a>
+                    </li>
+                </th:block>
+                <!-- 029: mini temporizador del pomodoro. Oculto hasta que pomodoro.js ve uno en marcha;
+                     al pulsarlo lleva a Mis tareas -->
+                <li class="nav-item pomodoro-mini mr-lg-2" id="pomodoro-mini" hidden
+                    th:if="${session.idUsuarioLogeado != null}"
+                    th:attr="data-usuario-id=${session.idUsuarioLogeado}">
+                    <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}">
+                        <span aria-hidden="true">🍅</span><span id="pomodoro-mini-tiempo">25:00</span>
+                    </a>
+                </li>
                 <!-- Usuario logeado: avatar con la inicial + desplegable -->
-                <li class="nav-item dropdown" th:if="${session.idUsuarioLogeado != null}">
+                <li class="nav-item dropdown" th:if="${session.idUsuarioLogeado != null}"
+                    th:with="tieneFoto=${@usuarioService.tieneFoto(session.idUsuarioLogeado)}">
                     <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="menuUsuario"
                        role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        <span class="avatar mr-2"
+                        <!-- 024: la foto de perfil; si no hay, la inicial del nombre -->
+                        <img th:if="${tieneFoto}" class="avatar mr-2" alt="Tu foto de perfil"
+                             th:src="@{/usuarios/{id}/foto(id=${session.idUsuarioLogeado})}">
+                        <span th:unless="${tieneFoto}" class="avatar mr-2"
                               th:text="${#strings.isEmpty(session.nombreUsuarioLogeado)} ? '?' : ${#strings.substring(session.nombreUsuarioLogeado, 0, 1)}">J</span>
                         <span th:text="${session.nombreUsuarioLogeado}">Usuario</span>
                     </a>
                     <div class="dropdown-menu dropdown-menu-right" aria-labelledby="menuUsuario">
                         <a class="dropdown-item" th:href="@{/cuenta}"><i class="bi bi-person-circle"></i>Mi cuenta</a>
+                        <a class="dropdown-item" th:href="@{/pomodoro}"><i class="bi bi-stopwatch"></i>Configurar pomodoro</a>
                         <a class="dropdown-item" th:href="@{/about}"><i class="bi bi-info-circle"></i>Acerca de</a>
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item text-danger" th:href="@{/logout}">
@@ -91,6 +128,13 @@
         </div>
     </div>
 </nav>
+
+<!-- 022: etiqueta con la fecha límite de una tarea. El color depende del plazo (vencida, hoy, en plazo...) -->
+<span th:fragment="fechaLimite (tarea)" th:if="${tarea.fechaLimite != null}" class="badge ml-2 badge-fecha"
+      th:classappend="${tarea.plazo.claseCss}"
+      th:title="${tarea.plazo.nombre}">
+    <i class="bi bi-calendar-event mr-1"></i><span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">01/01/2027</span>
+</span>
 
 <!-- Mensajes de éxito y de error: un único bloque para toda la aplicación -->
 <div th:fragment="alertas">
@@ -131,6 +175,8 @@
     <script th:src="@{/js/jquery.min.js}"></script>
     <script th:src="@{/js/popper.min.js}"></script>
     <script th:src="@{/js/bootstrap.min.js}"></script>
+    <!-- 029: temporizador del pomodoro, en todas las páginas para que siga contando y avise -->
+    <script th:if="${session.idUsuarioLogeado != null}" th:src="@{/js/pomodoro.js}"></script>
 </div>
 
 </html>

@@ -91,6 +91,17 @@
                                         <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
                                     </div>
                                     <div class="small text-muted" th:text="'Creada por ' + ${tarea.usuarioNombre}"></div>
+                                    <!-- 022: fecha límite. Al cambiarla se guarda; vacía = sin fecha límite -->
+                                    <form class="form-inline flex-nowrap mt-2" method="post"
+                                          th:action="@{/equipos/{e}/tareas/{t}/fecha(e=${equipo.id},t=${tarea.id})}">
+                                        <input class="form-control form-control-sm mr-1" type="date" name="fechaLimite"
+                                               style="width: 9.5rem" aria-label="Fecha límite" title="Fecha límite"
+                                               th:value="${tarea.fechaLimite}"
+                                               th:classappend="${tarea.plazo.name() == 'VENCIDA'} ? 'is-invalid'"
+                                               onchange="this.form.submit()">
+                                        <button class="btn btn-outline-secondary btn-sm btn-icon" type="submit"
+                                                title="Guardar fecha" aria-label="Guardar fecha"><i class="bi bi-check2"></i></button>
+                                    </form>
                                 </td>
                                 <td>
                                     <form class="form-inline flex-nowrap" method="post"
@@ -133,6 +144,9 @@
                             <div class="input-group">
                                 <input class="form-control" type="text" name="titulo" placeholder="Nueva tarea del equipo"
                                        aria-label="Nueva tarea del equipo" required>
+                                <!-- 022: fecha límite opcional -->
+                                <input class="form-control" type="date" name="fechaLimite" style="max-width: 11rem"
+                                       aria-label="Fecha límite (opcional)" title="Fecha límite (opcional)">
                                 <div class="input-group-append">
                                     <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Añadir tarea</button>
                                 </div>

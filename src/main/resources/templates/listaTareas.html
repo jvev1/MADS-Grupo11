@@ -23,6 +23,53 @@
 
     <div th:replace="fragments :: alertas"></div>
 
+    <!-- 029: panel del pomodoro. En reposo invita a empezar; cuando hay un pomodoro en marcha,
+         js/pomodoro.js oculta el reposo y enseña la cuenta atrás. La configuración del usuario va en los data-* -->
+    <div class="card pomodoro-panel mb-4" id="pomodoro-panel"
+         th:attr="data-usuario-id=${usuario.id},data-trabajo=${pomodoro.trabajo},data-descanso=${pomodoro.descanso},data-descanso-largo=${pomodoro.descansoLargo},data-ciclos=${pomodoro.ciclos}">
+
+        <!-- Reposo -->
+        <div class="card-body pomodoro-reposo" id="pomodoro-reposo">
+            <span class="pomodoro-icono" aria-hidden="true">🍅</span>
+            <div class="flex-grow-1">
+                <div class="font-weight-bold">Pomodoro</div>
+                <div class="small text-muted">
+                    Pulsa <i class="bi bi-stopwatch"></i> en una tarea para concentrarte en ella:
+                    <span th:text="${pomodoro.trabajo} + ' min de concentración, ' + ${pomodoro.descanso} + ' de descanso y ' + ${pomodoro.descansoLargo} + ' de descanso largo cada ' + ${pomodoro.ciclos}">25 min</span>.
+                </div>
+            </div>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/pomodoro}"><i class="bi bi-gear"></i>Configurar</a>
+        </div>
+
+        <!-- En marcha (lo enseña pomodoro.js) -->
+        <div class="card-body pomodoro-activo" id="pomodoro-activo" hidden>
+            <div class="pomodoro-anillo">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="pomodoro-pista" cx="60" cy="60" r="52"></circle>
+                    <circle class="pomodoro-progreso" id="pomodoro-progreso" cx="60" cy="60" r="52"></circle>
+                </svg>
+                <div class="pomodoro-tiempo" id="pomodoro-tiempo" role="timer" aria-live="off">25:00</div>
+            </div>
+            <div class="pomodoro-info">
+                <span class="badge badge-soft-accent" id="pomodoro-fase">Concentración</span>
+                <h3 class="pomodoro-tarea" id="pomodoro-tarea">Tarea</h3>
+                <div class="small text-muted mb-3" id="pomodoro-ciclo">Pomodoro 1 de 4</div>
+                <div class="pomodoro-botones">
+                    <button type="button" class="btn btn-primary btn-sm" id="pomodoro-pausar">
+                        <i class="bi bi-pause-fill"></i><span>Pausar</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="pomodoro-saltar">
+                        <i class="bi bi-skip-forward-fill"></i>Saltar
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="pomodoro-parar">
+                        <i class="bi bi-stop-fill"></i>Parar
+                    </button>
+                    <a class="btn btn-link btn-sm" th:href="@{/pomodoro}"><i class="bi bi-gear"></i>Configurar</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 027: creación rápida. Una línea con título, !prioridad y #Categoría; al pulsar Enter se crea la tarea.
          Debajo, la vista previa (js/creacion-rapida.js) enseña lo que se va a crear mientras se escribe -->
     <div class="card creacion-rapida mb-4">
@@ -173,9 +220,15 @@
                         </form><!-- las hechas salen tachadas -->
                         <span th:text="${tarea.titulo}" th:classappend="${tarea.estado.name() == 'HECHA'} ? 'tarea-hecha'"></span>
                         <!-- 016: etiqueta de prioridad con su color -->
+
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 022: fecha límite -->
+                        <span th:replace="fragments :: fechaLimite (${tarea})"></span>
                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
                         <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
+                        <!-- 029: pomodoros terminados en la tarea (oculto mientras sea 0; pomodoro.js lo actualiza) -->
+                        <span class="contador-pomodoros ml-1" title="Pomodoros terminados"
+                              th:attr="data-tarea-id=${tarea.id}" th:classappend="${tarea.pomodoros == 0} ? 'd-none'">🍅 <span class="contador-pomodoros-num" th:text="${tarea.pomodoros}">0</span></span>
                     </td>
                     <td class="col-acciones">
                         <!-- 017: estrella para destacar la tarea (rellena y amarilla si ya lo está) -->
@@ -187,6 +240,11 @@
                                 <i class="bi" th:classappend="${tarea.destacada} ? 'bi-star-fill' : 'bi-star'"></i>
                             </button>
                         </form>
+                        <!-- 029: empezar un pomodoro en esta tarea (no en las que ya están hechas) -->
+                        <button type="button" class="btn btn-outline-secondary btn-sm btn-icon btn-pomodoro"
+                                th:unless="${tarea.estado.name() == 'HECHA'}"
+                                th:attr="data-tarea-id=${tarea.id},data-titulo=${tarea.titulo}"
+                                title="Empezar pomodoro" aria-label="Empezar pomodoro"><i class="bi bi-stopwatch"></i></button>
                         <a class="btn btn-outline-secondary btn-sm btn-icon" title="Editar" aria-label="Editar"
                            th:href="@{/tareas/{id}/editar(id=${tarea.id})}"><i class="bi bi-pencil"></i></a>
                         <button class="btn btn-outline-danger btn-sm" type="button"
@@ -219,6 +277,8 @@
                         <span th:text="${tarea.titulo}"></span>
                         <!-- 016: etiqueta de prioridad -->
                         <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 022: fecha límite -->
+                        <span th:replace="fragments :: fechaLimite (${tarea})"></span>
                         <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
                         <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
                     </td>
@@ -249,6 +309,9 @@
     window.colorNuevaCategoria = /*[[${colorNuevaCategoria}]]*/ '#64748b';
 </script>
 <script th:src="@{/js/creacion-rapida.js}"></script>
+
+<!-- Mantiene la posición de la página al pulsar una acción (no vuelve arriba) -->
+<script th:src="@{/js/mantener-scroll.js}"></script>
 
 <!-- 028: celebración al terminar todas las tareas (solo cuando llega el aviso "celebrar") -->
 <th:block th:if="${celebrar}">

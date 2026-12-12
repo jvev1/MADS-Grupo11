@@ -22,6 +22,7 @@ import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -38,6 +39,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -189,9 +191,12 @@ public class EquipoController {
         return "tableroEquipo";
     }
 
+
     @PostMapping("/equipos/{id}/tareas/nueva")
     public String nuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                    @RequestParam(value="titulo") String titulo,
+                                   @RequestParam(value="fechaLimite", required=false)
+                                   @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaLimite,
                                    RedirectAttributes flash) {
         Long idUsuario = comprobarUsuarioLogeado();
         comprobarEquipoExiste(idEquipo);
@@ -199,7 +204,10 @@ public class EquipoController {
         if (!equipoService.esMiembro(idEquipo, idUsuario))
             throw new UsuarioNoAutorizadoException();
         try {
-            tareaService.nuevaTareaEquipo(idEquipo, idUsuario, titulo);
+            TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, idUsuario, titulo);
+            // 022: la fecha límite es opcional
+            if (fechaLimite != null)
+                tareaService.establecerFechaLimite(nueva.getId(), fechaLimite);
             flash.addFlashAttribute("mensaje", "Tarea añadida al equipo");
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -276,6 +284,20 @@ public class EquipoController {
         }
         return "redirect:/equipos/" + idEquipo;
     }
+
+    // 022: pone, cambia o quita (si llega vacía) la fecha límite de una tarea del equipo
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/fecha")
+    public String cambiarFechaLimite(@PathVariable(value="idEquipo") Long idEquipo,
+                                     @PathVariable(value="idTarea") Long idTarea,
+                                     @RequestParam(value="fechaLimite", required=false)
+                                     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fechaLimite,
+                                     RedirectAttributes flash) {
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
+        tareaService.establecerFechaLimite(idTarea, fechaLimite);
+        flash.addFlashAttribute("mensaje", "Fecha límite actualizada");
+        return "redirect:/equipos/" + idEquipo;
+    }
+
 
     @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/estado")
     public String cambiarEstadoTarea(@PathVariable(value="idEquipo") Long idEquipo,

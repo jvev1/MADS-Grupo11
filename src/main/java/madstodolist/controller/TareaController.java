@@ -12,6 +12,7 @@ import madstodolist.model.PrioridadTarea;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.CategoriaServiceException;
 import madstodolist.service.CreacionRapidaService;
+import madstodolist.service.PomodoroService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
@@ -44,6 +45,9 @@ public class TareaController {
 
     @Autowired
     CreacionRapidaService creacionRapidaService;
+
+    @Autowired
+    PomodoroService pomodoroService;   // 029
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
@@ -85,6 +89,9 @@ public class TareaController {
 
         // 016: la prioridad llega del desplegable del formulario
         TareaData tarea = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getPrioridad());
+        // 022: la fecha límite es opcional
+        if (tareaData.getFechaLimite() != null)
+            tareaService.establecerFechaLimite(tarea.getId(), tareaData.getFechaLimite());
         // 019: categoría elegida en el desplegable (si es "Sin categoría" llega null)
         if (tareaData.getCategoriaId() != null)
             tareaService.asignarCategoria(tarea.getId(), tareaData.getCategoriaId());
@@ -129,6 +136,7 @@ public class TareaController {
         model.addAttribute("hayFiltros", hayFiltros);
                 model.addAttribute("tareasAsignadas", tareaService.tareasAsignadas(idUsuario));
         model.addAttribute("progreso", tareaService.progresoUsuario(idUsuario)); // 020: barra de progreso
+        model.addAttribute("pomodoro", pomodoroService.configuracion(idUsuario)); // 029: minutos del pomodoro
         return "listaTareas";
     }
 
@@ -146,6 +154,7 @@ public class TareaController {
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad()); // 016: el desplegable sale con la prioridad actual
+        tareaData.setFechaLimite(tarea.getFechaLimite()); // 022: el campo de fecha sale con la fecha actual
         tareaData.setCategoriaId(tarea.getCategoriaId()); // 019: y la categoría actual
         model.addAttribute("categorias", categoriaService.categoriasUsuario(tarea.getUsuarioId()));
         return "formEditarTarea";
@@ -166,6 +175,8 @@ public class TareaController {
         comprobarCategoriaPropia(idUsuario, tareaData.getCategoriaId()); // 019
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad());
+        // 022: si el campo de fecha llega vacío, se quita la fecha límite
+        tareaService.establecerFechaLimite(idTarea, tareaData.getFechaLimite());
         // 019: guarda la categoría elegida; "Sin categoría" (null) se la quita
         tareaService.asignarCategoria(idTarea, tareaData.getCategoriaId());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");

@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -49,14 +50,25 @@ public class Tarea implements Serializable {
     @Column(nullable = false)
     private PrioridadTarea prioridad = PrioridadTarea.MEDIA;
 
+    // 022: fecha límite de la tarea (opcional). En la BD es una columna de tipo date; null = sin fecha límite
+    private LocalDate fechaLimite;
+
     // 017: true si el usuario ha marcado la tarea con la estrella; por defecto false
     @Column(nullable = false)
     private boolean destacada = false;
+
+    // 023: el responsable del equipo ha descartado el aviso de que esta tarea está vencida
+    @Column(nullable = false)
+    private boolean avisoDescartado = false;
 
     // 019: categoría personalizada de la tarea. Si es null, la tarea no tiene categoría
     @ManyToOne
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
+
+    // 029: número de pomodoros terminados trabajando en la tarea; por defecto 0
+    @Column(nullable = false)
+    private int pomodoros = 0;
 
     // 026: comentarios de la tarea (solo las de equipo tienen), del más antiguo al más reciente.
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.REMOVE, orphanRemoval = true)
@@ -149,6 +161,14 @@ public class Tarea implements Serializable {
         this.prioridad = prioridad;
     }
 
+    public LocalDate getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(LocalDate fechaLimite) {
+        this.fechaLimite = fechaLimite;
+    }
+
     public boolean isDestacada() {
         return destacada;
     }
@@ -157,12 +177,34 @@ public class Tarea implements Serializable {
         this.destacada = destacada;
     }
 
+
+    public boolean isAvisoDescartado() {
+        return avisoDescartado;
+    }
+
+    public void setAvisoDescartado(boolean avisoDescartado) {
+        this.avisoDescartado = avisoDescartado;
+    }
+
     public Categoria getCategoria() {
         return categoria;
     }
 
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
+    }
+
+    public int getPomodoros() {
+        return pomodoros;
+    }
+
+    public void setPomodoros(int pomodoros) {
+        this.pomodoros = pomodoros;
+    }
+
+    // 029: se llama cada vez que el usuario termina un pomodoro en esta tarea
+    public void sumarPomodoro() {
+        this.pomodoros++;
     }
 
     public List<Comentario> getComentarios() {

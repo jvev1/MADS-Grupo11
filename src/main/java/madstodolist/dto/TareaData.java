@@ -1,10 +1,13 @@
 package madstodolist.dto;
 import madstodolist.model.ColorCategoria;
 import madstodolist.model.EstadoTarea;
+import madstodolist.model.PlazoTarea;
 import madstodolist.model.PrioridadTarea;
+import org.springframework.format.annotation.DateTimeFormat;
 
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Objects;
 
 // Data Transfer Object para la clase Tarea
@@ -21,14 +24,19 @@ public class TareaData implements Serializable {
 
     private Long responsableId;    // null si está sin asignar
     private String responsableNombre;
-        private EstadoTarea estado;     // PENDIENTE, EN_CURSO o HECHA
+    private EstadoTarea estado;     // PENDIENTE, EN_CURSO o HECHA
     private PrioridadTarea prioridad; // 016: ALTA, MEDIA o BAJA
+
+    // 022: fecha límite opcional. El formato ISO (yyyy-MM-dd) es el que envía <input type="date">
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate fechaLimite;
     private boolean destacada;        // 017: true si tiene la estrella marcada
     // 019: datos de la categoría (todos null si la tarea no tiene). ModelMapper los rellena
     // desde tarea.categoria.id, tarea.categoria.nombre y tarea.categoria.color
     private Long categoriaId;
     private String categoriaNombre;
     private ColorCategoria categoriaColor;
+    private int pomodoros;            // 029: pomodoros terminados en la tarea
     // Getters y setters
 
     public Long getId() {
@@ -114,6 +122,19 @@ public class TareaData implements Serializable {
         this.prioridad = prioridad;
     }
 
+    public LocalDate getFechaLimite() {
+        return fechaLimite;
+    }
+
+    public void setFechaLimite(LocalDate fechaLimite) {
+        this.fechaLimite = fechaLimite;
+    }
+
+    // 022: situación de la tarea respecto a su fecha límite (se calcula con la fecha de hoy)
+    public PlazoTarea getPlazo() {
+        return PlazoTarea.de(fechaLimite, estado, LocalDate.now());
+    }
+
     public boolean isDestacada() {
         return destacada;
     }
@@ -144,6 +165,14 @@ public class TareaData implements Serializable {
 
     public void setCategoriaColor(ColorCategoria categoriaColor) {
         this.categoriaColor = categoriaColor;
+    }
+
+    public int getPomodoros() {
+        return pomodoros;
+    }
+
+    public void setPomodoros(int pomodoros) {
+        this.pomodoros = pomodoros;
     }
     @Override
     public boolean equals(Object o) {

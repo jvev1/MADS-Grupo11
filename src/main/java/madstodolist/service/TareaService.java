@@ -25,6 +25,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
 
 import java.util.stream.Collectors;
 
@@ -242,6 +243,7 @@ public class TareaService {
                 throw new TareaServiceException("El responsable tiene que ser miembro del equipo");
             tarea.setResponsable(responsable);
         }
+        tarea.setAvisoDescartado(false);
         return modelMapper.map(tarea, TareaData.class);
     }
 
@@ -315,5 +317,29 @@ public class TareaService {
         for (TareaData tarea : tareasEquipo(idEquipo))
             columnas.get(tarea.getEstado()).add(tarea);
         return columnas;
+    }
+
+
+    // 022: pone, cambia o quita (si fechaLimite es null) la fecha límite de una tarea.
+    // Vale para tareas personales y de equipo
+    @Transactional
+    public TareaData establecerFechaLimite(Long idTarea, LocalDate fechaLimite) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        tarea.setFechaLimite(fechaLimite);
+        tarea.setAvisoDescartado(false);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // 022: tareas con fecha límite que ve un usuario en su calendario: las personales y las
+    // de equipo que tiene asignadas. Ordenadas por fecha y, a igualdad de fecha, por id
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasConFechaLimite(Long idUsuario) {
+        List<TareaData> tareas = new ArrayList<>(allTareasUsuario(idUsuario));
+        tareas.addAll(tareasAsignadas(idUsuario));
+        return tareas.stream()
+                .filter(tarea -> tarea.getFechaLimite() != null)
+                .sorted(Comparator.comparing(TareaData::getFechaLimite).thenComparing(TareaData::getId))
+                .collect(Collectors.toList());
     }
 }

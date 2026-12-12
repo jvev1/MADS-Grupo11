@@ -27,6 +27,16 @@ public class Usuario implements Serializable {
     private boolean admin = false;
     private boolean bloqueado = false;
 
+    // 024: foto de perfil (opcional): los bytes de la imagen y su tipo (image/png, image/jpeg...)
+    @Column(columnDefinition = "bytea")
+    private byte[] foto;
+    @Column(name = "foto_tipo", length = 50)
+    private String fotoTipo;
+
+    // 029: duraciones del pomodoro elegidas por el usuario (columnas pomodoro_* de la tabla usuarios)
+    @Embedded
+    private ConfiguracionPomodoro configuracionPomodoro = new ConfiguracionPomodoro();
+
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de tareas para que se carguen
     @OneToMany(mappedBy = "usuario")
@@ -100,6 +110,36 @@ public class Usuario implements Serializable {
 
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
+    }
+
+
+    public byte[] getFoto() {
+        return foto;
+    }
+
+    public void setFoto(byte[] foto) {
+        this.foto = foto;
+    }
+
+    public String getFotoTipo() {
+        return fotoTipo;
+    }
+
+    public void setFotoTipo(String fotoTipo) {
+        this.fotoTipo = fotoTipo;
+    }
+
+    // No se guarda en la BD: sirve para que UsuarioData sepa si hay foto sin copiar sus bytes
+    public boolean isTieneFoto() {
+        return foto != null;
+    }
+
+    public ConfiguracionPomodoro getConfiguracionPomodoro() {
+        return configuracionPomodoro;
+    }
+
+    public void setConfiguracionPomodoro(ConfiguracionPomodoro configuracionPomodoro) {
+        this.configuracionPomodoro = configuracionPomodoro;
     }
 
     // Getters y setters de la relación

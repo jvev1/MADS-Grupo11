@@ -38,12 +38,37 @@ ALTER TABLE public.tareas
 ADD COLUMN categoria_id bigint;
 ALTER TABLE public.tareas
 ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (categoria_id) REFERENCES public.categorias(id);
+ALTER TABLE public.tareas
+ADD COLUMN fecha_limite date;
+
+
+-- 024 Editar el perfil de usuario: foto de perfil (opcional), guardada en la BD junto con su tipo de imagen
+ALTER TABLE public.usuarios
+    ADD COLUMN foto bytea;
+ALTER TABLE public.usuarios
+    ADD COLUMN foto_tipo character varying(50);
+
+-- 023 Avisos de incumplimiento: el responsable del equipo puede descartar el aviso de una tarea vencida
+ALTER TABLE public.tareas
+    ADD COLUMN aviso_descartado boolean NOT NULL DEFAULT false;
 
 -- 025 Responsable del equipo: quien lo crea (null = equipo antiguo, lo gestiona el administrador)
 ALTER TABLE public.equipos
     ADD COLUMN responsable_id bigint;
 ALTER TABLE public.equipos
     ADD CONSTRAINT fk_equipos_responsable FOREIGN KEY (responsable_id) REFERENCES public.usuarios(id);
+
+-- 029 Pomodoro en las tareas: configuración de cada usuario y pomodoros terminados por tarea
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_trabajo integer NOT NULL DEFAULT 25;
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_descanso integer NOT NULL DEFAULT 5;
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_descanso_largo integer NOT NULL DEFAULT 15;
+ALTER TABLE public.usuarios
+    ADD COLUMN pomodoro_ciclos integer NOT NULL DEFAULT 4;
+ALTER TABLE public.tareas
+    ADD COLUMN pomodoros integer NOT NULL DEFAULT 0;
 
 -- 026 Comentarios en las tareas del equipo: autor, fecha y texto (máximo 500 caracteres)
 CREATE TABLE public.comentarios (
