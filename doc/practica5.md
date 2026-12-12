@@ -31,18 +31,16 @@ Las historias continúan la numeración de la práctica 4. El tamaño se estimó
 | 020 Marcar tareas como hechas y barra de progreso | 1 | Seva | #36 | #44 | Terminada |
 | 021 Captcha en el inicio de sesión | 1 | David | #31 | #42 | Terminada |
 | 022 Fecha límite y calendario de tareas | 2 | David | #45 | #59 | Terminada |
-| 023 Expulsión de equipo por incumplimiento de fecha | 2 | David | #60 | — | En marcha |
-| 024 Editar perfil de usuario y foto | 1 | David | — | — | Backlog |
+| 023 Expulsión de equipo por incumplimiento de fecha | 2 | David | #60 | #63 | Terminada |
+| 024 Editar perfil de usuario y foto | 1 | David | #65 | #65 | Backlog |
 | 025 Responsable del equipo | 2 | Juan Vicente | #40 | #47 | Terminada |
 | 026 Comentarios en las tareas del equipo | 2 | Juan Vicente | #41 | #54 | Terminada |
 | 027 Creación rápida de tareas escribiendo | 2 | Seva | #48 | #50 | Terminada |
 | 028 Panel Mi resumen con gráficos | 2 | Seva | #49 | #51 | Terminada |
 | 029 Pomodoro en las tareas | 2 | Juan Carlos | #52 | #53 | Terminada |
-| 030 Editar mis comentarios en las tareas del equipo | 1 | Juan Vicente | #55 | — | En marcha |
+| 030 Editar mis comentarios en las tareas del equipo | 1 | Juan Vicente | #55 | #66 | Terminada |
 | 031 Traspasar la responsabilidad del equipo | 1 | Juan Vicente | #56 | #57 | Terminada |
 | Mejora técnica: mantener la posición de la página en Mis tareas | 1 | Seva | #61 | #58 | Terminada |
-
-<!-- PENDIENTE: actualizar los estados de 023, 024 y 030 justo antes de la release. -->
 
 ---
 
@@ -110,7 +108,7 @@ Hemos hecho las sesiones con turnos de unos 20 minutos, cambiando de *driver* (q
 | Sesión | Fecha | Pareja | Historia |
 |---|---|---|---|
 | 1 | 6 de diciembre de 2026 | Juan Vicente y David | 026 Comentarios en las tareas del equipo |
-| 2 | <!-- PENDIENTE --> | Juan Vicente y David | <!-- PENDIENTE --> |
+| 2 | 9 de diciembre de 2026 | Juan Vicente y David | 030 Editar mis comentarios en las tareas del equipo |
 | 3 | 2 de diciembre de 2026 | Juan Carlos y Seva | 014 Tablero Kanban del equipo |
 | 4 | 6 de diciembre de 2026 | Seva y Juan Carlos | 027 Creación rápida de tareas escribiendo |
 
@@ -137,10 +135,41 @@ Hemos hecho las sesiones con turnos de unos 20 minutos, cambiando de *driver* (q
 - **Qué ha ido bien:** el ping-pong con TDD obligó a pensar los casos límite antes de programar (texto vacío, 500 caracteres, no miembro). El navigator detectó a tiempo los fallos de orden y de borrado. Al terminar, los dos entendían el servicio igual de bien.
 - **Qué ha costado / mejoraríamos:** se perdieron unos 15 minutos con el borrado en cascada de JPA, y los primeros turnos se alargaron discutiendo el nombre de los tests. La próxima vez acordaríamos antes la lista de tests a partir de las condiciones de satisfacción y usaríamos un temporizador para cambiar de rol.
 
-### Sesión 2
 
-<!-- PENDIENTE: Juan Vicente y David, con la siguiente funcionalidad de David. Mismo formato que la sesión 1. -->
+### Sesión 2 · Editar comentarios de las tareas del equipo
 
+| | |
+|---|---|
+| **Fecha** | Miércoles, 9 de diciembre de 2026 |
+| **Hora** | 13:00 – 14:30 |
+| **Duración** | 1 h 30 min (4 turnos de unos 25 min, con un descanso de 5 min a mitad) |
+| **Pareja** | Juan Vicente y David |
+| **Historia / issue / rama** | 030 "Editar mis comentarios en las tareas del equipo", issue #55, rama `030-editar-comentarios` |
+| **Objetivo** | Preparar la base de la edición de comentarios: guardar la fecha de la última edición y implementar en `ComentarioService` la edición del comentario propio con sus tests. Reglas: solo el autor, las mismas validaciones que al escribirlo (no vacío, máximo 500 caracteres), se conserva la fecha original y la posición en la lista, y no se marca como editado si el texto no cambia. |
+| **Modalidad** |Presencial, un portátil con monitor externo. Ping-pong: uno escribe el test que falla y el otro lo hace pasar; cambio de rol en cada turno.|
+
+### Sesión 2 · Editar comentarios de las tareas del equipo
+
+| | |
+|---|---|
+| **Fecha** | Miércoles, 9 de diciembre de 2026 |
+| **Hora** | 13:00 – 14:30 |
+| **Duración** | 1 h 30 min (4 turnos de 25 min, el último de 15 min, sin descanso) |
+| **Pareja** | Juan Vicente y David |
+| **Historia / issue / rama** | 030 "Editar mis comentarios en las tareas del equipo", issue #55, rama `030-editar-comentarios` |
+| **Objetivo** | Preparar la base de la edición de comentarios: guardar la fecha de la última edición y implementar en `ComentarioService` la edición del comentario propio con sus tests. Reglas: solo el autor, las mismas validaciones que al escribirlo (no vacío, máximo 500 caracteres), se conserva la fecha original y la posición en la lista, y no se marca como editado si el texto no cambia. |
+| **Modalidad** | Presencial, un portátil con monitor externo. Ping-pong: uno escribe el test que falla y el otro lo hace pasar; cambio de rol en cada turno.|
+
+| Turno | Hora | Driver / Navigator | Qué se hizo | Problemas / decisiones |
+|---|---|---|---|---|
+| 1 | 13:00 – 13:25 | D: Juan Vicente · N: David | Nueva columna `fecha_edicion` en `comentarios` (modelo `Comentario`, `ComentarioData` y migración en `sql/schema-1.3.0-1.4.0.sql`). Tests de repositorio `comentarioNuevoNoEstaEditado`, `grabarYRecuperarFechaEdicion` y `mapearFechaEdicionAComentarioData`. Commit `d063837`. | La columna admite `null`: sin fecha de edición, el comentario no está editado. |
+| 2 | 13:25 – 13:50 | D: David · N: Juan Vicente | `ComentarioService.modificarComentario`: busca el comentario, comprueba que quien edita es el autor y guarda el texto nuevo con la fecha de edición. Tests `autorEditaSuComentario`, `otroUsuarioNoPuedeEditarComentarioAjeno` y `editarComentarioInexistenteLanzaExcepcion`. | Solo el autor puede editar su comentario. |
+| 3 | 13:50 – 14:15 | D: Juan Vicente · N: David | Validaciones del texto al editar, con las mismas reglas que al escribirlo. Tests `editarQuitaEspaciosDeLosExtremos`, `editarConTextoVacioODemasiadoLargoLanzaExcepcion` y `editarConTextoDe500CaracteresFunciona`. | Se reutiliza la misma comprobación del texto que al crear el comentario (`comprobarTexto`), en vez de repetir las reglas. |
+| 4 | 14:15 – 14:30 | D: David · N: Juan Vicente | Si el texto no cambia, no se marca como editado. La edición no toca la fecha original ni el orden de la lista. Tests `editarConElMismoTextoNoLoMarcaComoEditado` y `editarMantieneElOrdenDeLosComentarios`. Batería completa y commit `9ce2f29`. | Si el texto no cambia, el comentario no se marca como editado y conserva su fecha original. |
+
+- **Resultado:** commits `d063837` (modelo y migración) y `9ce2f29` (servicio) en la rama `030-editar-comentarios`. 11 tests nuevos (3 de repositorio y 8 de servicio), todos en verde junto al resto de la batería (346 tests). El resto de la historia (rutas del controller y vistas con la marca "(editado)") se terminó el 12 de diciembre y se mezcla en el PR #66 (`030-editar-comentarios` → `develop`, "closes #55"), pendiente de revisión.
+- **Qué ha ido bien:** dividir la historia en piezas pequeñas (columna, permisos, validaciones y caso "mismo texto") y escribir los tests de cada una hizo que cada turno terminase con algo comprobado. Reutilizar la comprobación de texto que ya usaba `nuevoComentario` evitó repetir las reglas de vacío y 500 caracteres. Con el cambio de rol en cada turno, los dos acabamos conociendo la edición igual de bien.
+- **Qué ha costado / mejoraríamos:** en la sesión solo se llegó a la capa de servicio, y las rutas y las vistas hubo que hacerlas después, en otro día, fuera de la pareja. La próxima vez acordaríamos al empezar qué parte de la historia se hace en pareja y planificaríamos turnos para cubrirla entera, o dejaríamos claro que el resto va por separado.
 ### Sesión 3 · Tablero Kanban del equipo
 
 | | |
