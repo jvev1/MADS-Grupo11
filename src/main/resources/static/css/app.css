@@ -399,6 +399,9 @@ a:focus-visible, .btn:focus-visible, .kanban-card:focus-visible {
 /* 026: comentarios de las tareas del equipo */
 .min-w-0 { min-width: 0; }
 .comentario-texto { white-space: pre-line; word-break: break-word; color: var(--c-text-2); }
+.comentario-editado { font-style: italic; cursor: help; }
+.editar-comentario > summary { list-style: none; display: inline-block; }
+.editar-comentario > summary::-webkit-details-marker { display: none; }
 /* Título de la tarea como enlace al detalle (lista del equipo y tablero) */
 .enlace-tarea { color: var(--c-text); }
 .enlace-tarea:hover { color: var(--c-accent); }

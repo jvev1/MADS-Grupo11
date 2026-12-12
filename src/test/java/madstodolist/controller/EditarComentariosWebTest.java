@@ -18,6 +18,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.format.DateTimeFormatter;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -237,5 +239,92 @@ public class EditarComentariosWebTest {
                 .andExpect(status().isNotFound());
 
         assertThat(comentarioService.findById(comentario.getId()).getTexto()).isEqualTo("Hola");
+    }
+
+    @Test
+    public void formularioDeEditarSoloEnLosComentariosPropios() throws Exception {
+        // GIVEN un comentario de luis y otro de ana
+        ComentarioData deLuis = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "De Luis");
+        ComentarioData deAna = comentarioService.nuevoComentario(tarea.getId(), ana.getId(), "De Ana");
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+
+        // WHEN, THEN luis solo puede editar el suyo
+        this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("action=\"" + urlTarea + "/comentarios/" + deLuis.getId() + "/editar\""),
+                        not(containsString("action=\"" + urlTarea + "/comentarios/" + deAna.getId() + "/editar\"")))));
+    }
+
+    @Test
+    public void formularioDeEditarVieneRellenoConElTextoActual() throws Exception {
+        // GIVEN
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Texto a corregir");
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+
+        // WHEN, THEN
+        this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("id=\"editar-" + comentario.getId() + "\""),
+                        containsString("maxlength=\"500\""),
+                        containsString(">Texto a corregir</textarea>"))));
+    }
+
+    @Test
+    public void comentarioEditadoMuestraLaMarcaYElNoEditadoNo() throws Exception {
+        // GIVEN dos comentarios; luis edita el suyo
+        ComentarioData deLuis = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "De Luis");
+        comentarioService.nuevoComentario(tarea.getId(), ana.getId(), "De Ana");
+        String fechaOriginal = comentarioService.findById(deLuis.getId()).getFecha()
+                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+        comentarioService.modificarComentario(deLuis.getId(), luis.getId(), "De Luis, corregido");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana.getId());
+
+        // WHEN
+        String html = this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN solo hay una marca, en el comentario de luis, que conserva su fecha y su sitio
+        assertThat(html.split("\\(editado\\)", -1)).hasSize(2);
+        int posLuis = html.indexOf("id=\"comentario-" + deLuis.getId() + "\"");
+        int posMarca = html.indexOf("(editado)");
+        int posAna = html.indexOf("De Ana");
+        assertThat(posLuis).isLessThan(posMarca);
+        assertThat(posMarca).isLessThan(posAna);
+        assertThat(html).contains(fechaOriginal);
+        assertThat(html).contains("title=\"Editado el ");
+    }
+
+    @Test
+    public void guardarSinCambiosNoMuestraLaMarca() throws Exception {
+        // GIVEN luis guarda su comentario sin cambiar el texto
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Yo me encargo");
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+        this.mockMvc.perform(post(urlTarea + "/comentarios/" + comentario.getId() + "/editar")
+                        .param("texto", "Yo me encargo"))
+                .andExpect(redirectedUrl(urlTarea));
+
+        // WHEN, THEN
+        this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("(editado)"))));
+    }
+
+    @Test
+    public void textoEditadoConHtmlSeMuestraEscapado() throws Exception {
+        // GIVEN luis edita su comentario con etiquetas HTML
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Hola");
+        when(managerUserSession.usuarioLogeado()).thenReturn(luis.getId());
+        this.mockMvc.perform(post(urlTarea + "/comentarios/" + comentario.getId() + "/editar")
+                .param("texto", "<script>alert('hola')</script>"));
+
+        // WHEN, THEN se muestra escapado, también dentro del formulario de editar
+        this.mockMvc.perform(get(urlTarea))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("&lt;script&gt;"),
+                        not(containsString("<script>alert")))));
     }
 }
