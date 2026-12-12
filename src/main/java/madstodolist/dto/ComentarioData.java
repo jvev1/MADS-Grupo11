@@ -11,6 +11,7 @@ public class ComentarioData implements Serializable {
     private Long id;
     private String texto;
     private LocalDateTime fecha;
+    private LocalDateTime fechaEdicion;
     private Long tareaId;
     private Long autorId;
     private String autorNombre;
@@ -38,6 +39,14 @@ public class ComentarioData implements Serializable {
 
     public void setFecha(LocalDateTime fecha) {
         this.fecha = fecha;
+    }
+
+    public LocalDateTime getFechaEdicion() {
+        return fechaEdicion;
+    }
+
+    public void setFechaEdicion(LocalDateTime fechaEdicion) {
+        this.fechaEdicion = fechaEdicion;
     }
 
     public Long getTareaId() {

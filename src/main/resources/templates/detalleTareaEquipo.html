@@ -59,6 +59,8 @@
                                     <div class="small text-muted">
                                         <i class="bi bi-clock mr-1"></i><time th:attr="datetime=${comentario.fecha}"
                                               th:text="${#temporals.format(comentario.fecha, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</time>
+                                        <span class="ml-1 comentario-editado" th:if="${comentario.fechaEdicion != null}"
+                                              th:title="'Editado el ' + ${#temporals.format(comentario.fechaEdicion, 'dd/MM/yyyy HH:mm')}">(editado)</span>
                                     </div>
                                 </div>
                                 <!-- Solo el autor puede borrar su comentario -->
@@ -71,6 +73,18 @@
                             </div>
                             <!-- th:text escapa el HTML: el texto se muestra tal cual lo escribió el usuario -->
                             <p class="comentario-texto mb-0 mt-2" th:text="${comentario.texto}">Texto</p>
+                            <details class="mt-2 editar-comentario" th:if="${comentario.autorId == idUsuario}">
+                                <summary class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i>Editar</summary>
+                                <form class="mt-2" method="post"
+                                      th:action="@{/equipos/{e}/tareas/{t}/comentarios/{c}/editar(e=${equipo.id},t=${tarea.id},c=${comentario.id})}">
+                                    <label class="sr-only" th:for="'editar-' + ${comentario.id}">Editar comentario</label>
+                                    <textarea class="form-control mb-2" name="texto" rows="3" required
+                                              th:id="'editar-' + ${comentario.id}"
+                                              th:attr="maxlength=${longitudMaxima}"
+                                              th:text="${comentario.texto}"></textarea>
+                                    <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i>Guardar</button>
+                                </form>
+                            </details>
                         </div>
                     </li>
                 </ul>

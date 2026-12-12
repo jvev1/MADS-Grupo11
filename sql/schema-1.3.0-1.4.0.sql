@@ -80,3 +80,7 @@ CREATE TABLE public.comentarios (
     CONSTRAINT fk_comentarios_tarea FOREIGN KEY (tarea_id) REFERENCES public.tareas(id),
     CONSTRAINT fk_comentarios_autor FOREIGN KEY (autor_id) REFERENCES public.usuarios(id)
 );
+
+-- Editar comentarios: fecha de la última edición (null = no editado)
+ALTER TABLE public.comentarios
+ADD COLUMN fecha_edicion timestamp without time zone;
