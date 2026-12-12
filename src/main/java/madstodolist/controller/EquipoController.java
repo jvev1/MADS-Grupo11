@@ -107,6 +107,17 @@ public class EquipoController {
             throw new TareaNotFoundException();
     }
 
+    private Long comprobarComentarioPropio(Long idEquipo, Long idTarea, Long idComentario) {
+        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
+        ComentarioData comentario = comentarioService.findById(idComentario);
+        if (comentario == null || !idTarea.equals(comentario.getTareaId()))
+            throw new ComentarioNotFoundException();
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (!idUsuario.equals(comentario.getAutorId()))
+            throw new UsuarioNoAutorizadoException();
+        return idUsuario;
+    }
+
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
         Long idUsuario = comprobarUsuarioLogeado();
@@ -229,15 +240,25 @@ public class EquipoController {
                                    @PathVariable(value="idTarea") Long idTarea,
                                    @PathVariable(value="idComentario") Long idComentario,
                                    RedirectAttributes flash) {
-        comprobarMiembroYTareaDelEquipo(idEquipo, idTarea);
-        ComentarioData comentario = comentarioService.findById(idComentario);
-        if (comentario == null || !idTarea.equals(comentario.getTareaId()))
-            throw new ComentarioNotFoundException();
-        Long idUsuario = managerUserSession.usuarioLogeado();
-        if (!idUsuario.equals(comentario.getAutorId()))
-            throw new UsuarioNoAutorizadoException();
+        Long idUsuario = comprobarComentarioPropio(idEquipo, idTarea, idComentario);
         comentarioService.borrarComentario(idComentario, idUsuario);
         flash.addFlashAttribute("mensaje", "Comentario borrado");
+        return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea;
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/comentarios/{idComentario}/editar")
+    public String editarComentario(@PathVariable(value="idEquipo") Long idEquipo,
+                                   @PathVariable(value="idTarea") Long idTarea,
+                                   @PathVariable(value="idComentario") Long idComentario,
+                                   @RequestParam(value="texto", required=false) String texto,
+                                   RedirectAttributes flash) {
+        Long idUsuario = comprobarComentarioPropio(idEquipo, idTarea, idComentario);
+        try {
+            comentarioService.modificarComentario(idComentario, idUsuario, texto);
+            flash.addFlashAttribute("mensaje", "Comentario modificado");
+        } catch (ComentarioServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea;
     }
 
