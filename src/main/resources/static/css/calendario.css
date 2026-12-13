@@ -1,0 +1,97 @@
+/* Calendario de tareas (historia 022). Usa las variables de app.css */
+.cal-cabecera,
+.cal-rejilla {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.cal-cabecera {
+    margin-bottom: 4px;
+    text-align: center;
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--c-muted);
+}
+
+.cal-dia {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 5.5rem;
+    padding: .35rem;
+    text-align: left;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--radius-sm);
+    color: var(--c-text);
+    transition: border-color .15s ease, background .15s ease;
+    overflow: hidden;
+}
+.cal-dia:hover { border-color: var(--c-accent); }
+.cal-dia:focus { outline: none; box-shadow: var(--focus-ring); }
+
+/* Días de otro mes */
+.cal-dia.cal-fuera { background: var(--c-surface-2); color: var(--c-muted); }
+/* Día seleccionado */
+.cal-dia.cal-seleccionado { border-color: var(--c-accent); background: var(--c-accent-soft); }
+
+.cal-numero {
+    align-self: flex-start;
+    min-width: 1.6rem;
+    padding: 0 .3rem;
+    font-size: .8rem;
+    font-weight: 700;
+    text-align: center;
+    border-radius: var(--radius-pill);
+}
+/* Hoy: número con el color de marca */
+.cal-dia.cal-hoy .cal-numero { background: var(--c-accent); color: #fff; }
+
+/* Cada tarea del día es una etiqueta de color según su plazo */
+.cal-evento {
+    margin-top: 3px;
+    padding: 1px 6px;
+    font-size: .72rem;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-radius: 6px;
+}
+.cal-evento-VENCIDA    { background: var(--c-danger-soft);  color: var(--c-danger); }
+.cal-evento-HOY        { background: var(--c-warning-soft); color: var(--c-warning); }
+.cal-evento-EN_PLAZO   { background: var(--c-accent-soft);  color: var(--c-accent); }
+.cal-evento-COMPLETADA { background: var(--c-success-soft); color: var(--c-success); text-decoration: line-through; }
+
+.cal-mas { margin-top: 2px; font-size: .7rem; color: var(--c-muted); }
+
+/* Lista del día seleccionado */
+.cal-tarea-titulo { font-weight: 600; color: var(--c-text); }
+.cal-vacio { padding: 1.25rem; color: var(--c-muted); text-align: center; }
+
+/* En pantallas pequeñas las etiquetas se convierten en puntos de color */
+@media (max-width: 575.98px) {
+    /* Las tres tarjetas del resumen caben en una fila sin partir las palabras */
+    .cal-resumen { margin-left: -6px; margin-right: -6px; }
+    .cal-resumen .col-4 { padding-left: 6px; padding-right: 6px; }
+    .cal-resumen .stat-card { padding: .75rem; }
+    .cal-resumen .stat-label { font-size: .65rem; letter-spacing: 0; }
+
+    .cal-dia { min-height: 3.4rem; padding: .25rem; }
+    .cal-evento {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin: 3px 2px 0 0;
+        padding: 0;
+        font-size: 0;
+        border-radius: 50%;
+        background: currentColor;
+        text-decoration: none;
+    }
+    .cal-mas { display: none; }
+}

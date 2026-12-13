@@ -12,6 +12,9 @@ public class UsuarioData {
     private String password;
     private Date fechaNacimiento;
     private boolean admin = false;
+    private boolean bloqueado = false;
+
+    private boolean tieneFoto = false;   // 024: true si el usuario ha subido una foto de perfil
 
     // Getters y setters
 
@@ -57,6 +60,23 @@ public class UsuarioData {
 
     public void setAdmin(boolean admin) {
         this.admin = admin;
+    }
+
+    public boolean isTieneFoto() {
+        return tieneFoto;
+    }
+
+    public void setTieneFoto(boolean tieneFoto) {
+        this.tieneFoto = tieneFoto;
+    }
+
+
+    public boolean isBloqueado() {
+        return bloqueado;
+    }
+
+    public void setBloqueado(boolean bloqueado) {
+        this.bloqueado = bloqueado;
     }
 
     // Sobreescribimos equals y hashCode para que dos usuarios sean iguales

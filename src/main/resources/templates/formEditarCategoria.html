@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Editar categoría')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+
+<!-- 019: formulario para cambiar el nombre y el color de una categoría -->
+<main class="container">
+    <div class="form-card mx-auto">
+
+        <div class="page-header">
+            <div>
+                <div class="breadcrumb-mini">
+                    <a th:href="@{/usuarios/{id}/categorias(id=${categoria.usuarioId})}"><i class="bi bi-arrow-left"></i> Mis categorías</a>
+                </div>
+                <h1>Editar categoría</h1>
+                <p>Si cambias el color, todas sus tareas mostrarán el color nuevo.</p>
+            </div>
+        </div>
+
+        <div th:replace="fragments :: alertas"></div>
+
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post" th:action="@{/categorias/{id}/editar(id=${categoria.id})}" th:object="${categoriaData}">
+                    <div class="form-group">
+                        <label for="nombre">Nombre</label>
+                        <input class="form-control" id="nombre" name="nombre" type="text" required maxlength="40"
+                               th:field="*{nombre}" autofocus/>
+                    </div>
+                    <div th:replace="fragments :: paletaColores (elegido=${categoriaData.color})"></div>
+                    <div class="form-actions">
+                        <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/categorias(id=${categoria.usuarioId})}">Cancelar</a>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i>Guardar cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<div th:replace="fragments :: footer"></div>
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

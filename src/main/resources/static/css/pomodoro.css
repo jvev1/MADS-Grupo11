@@ -1,0 +1,57 @@
+/* 029 Pomodoro en las tareas. Usa las variables de app.css */
+
+/* ---------- Panel en reposo ---------- */
+.pomodoro-reposo { display: flex; align-items: center; }
+.pomodoro-reposo .btn { margin-left: 1rem; flex-shrink: 0; }
+.pomodoro-icono {
+    width: 44px; height: 44px; border-radius: 12px; margin-right: 1rem; flex-shrink: 0;
+    background: var(--c-danger-soft); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+}
+
+/* ---------- Panel en marcha ---------- */
+.pomodoro-activo { display: flex; align-items: center; }
+.pomodoro-activo[hidden], .pomodoro-reposo[hidden] { display: none; }
+.pomodoro-panel { border-left: 4px solid var(--c-accent); transition: border-color .3s ease; }
+.pomodoro-panel.fase-descanso { border-left-color: var(--c-success); }
+
+.pomodoro-anillo { position: relative; width: 132px; height: 132px; flex-shrink: 0; margin-right: 1.75rem; }
+.pomodoro-anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.pomodoro-pista { fill: none; stroke: var(--c-border); stroke-width: 9; }
+.pomodoro-progreso {
+    fill: none; stroke: var(--c-accent); stroke-width: 9; stroke-linecap: round;
+    stroke-dasharray: 326.73;          /* 2 · π · 52: la circunferencia entera */
+    stroke-dashoffset: 0;              /* pomodoro.js lo sube a medida que pasa el tiempo */
+    transition: stroke-dashoffset .4s linear, stroke .3s ease;
+}
+.fase-descanso .pomodoro-progreso { stroke: var(--c-success); }
+.pomodoro-tiempo {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 1.85rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+.pomodoro-pausado .pomodoro-tiempo { color: var(--c-muted); }
+
+.pomodoro-info { min-width: 0; }
+.pomodoro-tarea { font-size: 1.15rem; font-weight: 700; margin: .5rem 0 .15rem; word-break: break-word; }
+.pomodoro-botones .btn { margin: 0 .35rem .35rem 0; }
+
+/* ---------- En la lista de tareas ---------- */
+.contador-pomodoros { font-size: .8rem; font-weight: 600; color: var(--c-muted); white-space: nowrap; }
+.btn-pomodoro.activo { color: #fff; background: var(--c-accent); border-color: var(--c-accent); }
+
+/* ---------- Mini temporizador de la barra de navegación ---------- */
+.pomodoro-mini[hidden] { display: none; }
+.app-navbar .pomodoro-mini .nav-link {
+    display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .35rem .8rem;
+    font-weight: 700; font-variant-numeric: tabular-nums;
+    color: var(--c-accent); background: var(--c-accent-soft);
+}
+.app-navbar .pomodoro-mini.fase-descanso .nav-link { color: var(--c-success); background: var(--c-success-soft); }
+.app-navbar .pomodoro-mini.pomodoro-pausado .nav-link { color: var(--c-muted); background: var(--c-surface-2); }
+
+@media (max-width: 575.98px) {
+    .pomodoro-activo { flex-direction: column; text-align: center; }
+    .pomodoro-anillo { margin: 0 0 1rem; }
+    .pomodoro-reposo { flex-wrap: wrap; }
+    .pomodoro-reposo .btn { margin: .75rem 0 0 auto; }
+}

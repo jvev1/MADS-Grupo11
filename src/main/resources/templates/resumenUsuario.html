@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Mi resumen')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+
+<!-- 028: página "Mi resumen": cifras de tus tareas y tres gráficos (Chart.js) -->
+<main class="container">
+
+    <div class="page-header">
+        <div>
+            <h1>Mi resumen</h1>
+            <p>Tus tareas personales y las de equipo asignadas a ti, de un vistazo.</p>
+        </div>
+    </div>
+
+    <!-- Sin tareas: mensaje en lugar de gráficos vacíos -->
+    <div class="card" th:if="${resumen.total == 0}">
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-pie-chart"></i></div>
+            <h3>Aún no tienes tareas</h3>
+            <p>Crea algunas y aquí verás cómo las tienes repartidas.</p>
+            <a class="btn btn-outline-primary btn-sm" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                <i class="bi bi-list-check"></i>Ir a Mis tareas
+            </a>
+        </div>
+    </div>
+
+    <th:block th:if="${resumen.total > 0}">
+        <!-- Cifras -->
+        <div class="row">
+            <div class="col-6 col-md-3 mb-4">
+                <div class="card stat-card"><div class="stat-label">Total</div>
+                    <div class="stat-value" th:text="${resumen.total}">0</div></div>
+            </div>
+            <div class="col-6 col-md-3 mb-4">
+                <div class="card stat-card"><div class="stat-label">Hechas</div>
+                    <div class="stat-value text-success" th:text="${resumen.hechas}">0</div></div>
+            </div>
+            <div class="col-6 col-md-3 mb-4">
+                <div class="card stat-card"><div class="stat-label">Pendientes</div>
+                    <div class="stat-value" th:text="${resumen.pendientes}">0</div></div>
+            </div>
+            <div class="col-6 col-md-3 mb-4">
+                <div class="card stat-card"><div class="stat-label">Destacadas</div>
+                    <div class="stat-value text-warning" th:text="${resumen.destacadas}">0</div></div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Gráfico por categoría, con leyenda en HTML (se ve aunque no carguen los gráficos) -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header"><h2 class="section-title"><i class="bi bi-tags mr-2 text-muted"></i>Por categoría</h2></div>
+                    <div class="card-body">
+                        <div class="grafico-caja"><canvas id="grafico-categorias" aria-label="Tareas por categoría" role="img"></canvas></div>
+                        <ul class="leyenda-resumen">
+                            <li th:each="c : ${resumen.porCategoria}">
+                                <span class="leyenda-color" th:style="'background-color:' + ${c.color}"></span>
+                                <span th:text="${c.etiqueta}">Trabajo</span>
+                                <span class="text-muted ml-auto" th:text="${c.cantidad}">2</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <!-- Gráfico por prioridad -->
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-header"><h2 class="section-title"><i class="bi bi-flag mr-2 text-muted"></i>Por prioridad</h2></div>
+                    <div class="card-body">
+                        <div class="grafico-caja"><canvas id="grafico-prioridades" aria-label="Tareas por prioridad" role="img"></canvas></div>
+                        <ul class="leyenda-resumen">
+                            <li th:each="p : ${resumen.porPrioridad}">
+                                <span class="leyenda-color" th:style="'background-color:' + ${p.color}"></span>
+                                <span th:text="${p.etiqueta}">Alta</span>
+                                <span class="text-muted ml-auto" th:text="${p.cantidad}">2</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hechas frente a pendientes -->
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="section-title"><i class="bi bi-check2-circle mr-2 text-muted"></i>Hechas y pendientes</h2>
+                <span class="small text-muted"
+                      th:text="${resumen.hechas} + ' de ' + ${resumen.total} + ' tareas hechas (' + ${resumen.porcentaje} + ' %)'"></span>
+            </div>
+            <div class="card-body">
+                <div class="grafico-caja grafico-caja-baja"><canvas id="grafico-estado" aria-label="Tareas hechas y pendientes" role="img"></canvas></div>
+            </div>
+        </div>
+        <p class="small text-muted mt-2 d-none" id="aviso-graficos">
+            No se han podido cargar los gráficos (hace falta conexión a internet). Las cifras y las leyendas siguen siendo correctas.
+        </p>
+    </th:block>
+
+</main>
+
+<div th:replace="fragments :: footer"></div>
+<div th:replace="fragments::javascript"/>
+
+<th:block th:if="${resumen.total > 0}">
+    <!-- Chart.js desde jsDelivr (versión fijada) y los datos del resumen para dibujar los gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        window.datosResumen = /*[[${resumen}]]*/ null;
+    </script>
+    <script th:src="@{/js/resumen.js}"></script>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- Página de error propia: Spring Boot la usa automáticamente en lugar de la "Whitelabel Error Page" -->
+<head th:replace="fragments :: head (titulo='Error')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+
+<main class="container">
+    <div class="empty-state py-5 my-5">
+        <div class="empty-icon"
+             th:with="icono=${status == 404} ? 'bi-search' : (${status == 401 or status == 403} ? 'bi-lock' : 'bi-exclamation-triangle')">
+            <i class="bi" th:classappend="${icono}"></i>
+        </div>
+        <div class="display-4 font-weight-bold text-dark mb-2" th:text="${status}">500</div>
+        <h1 class="h4 text-dark" th:switch="${status}">
+            <span th:case="404">No encontramos esta página</span>
+            <span th:case="401">No tienes permiso para ver esto</span>
+            <span th:case="403">No tienes permiso para ver esto</span>
+            <span th:case="*">Algo ha salido mal</span>
+        </h1>
+        <p class="mx-auto about-lead" th:switch="${status}">
+            <span th:case="404">Puede que el enlace sea antiguo o que el elemento se haya borrado.</span>
+            <span th:case="401">Inicia sesión con una cuenta que tenga acceso, o vuelve atrás.</span>
+            <span th:case="403">Inicia sesión con una cuenta que tenga acceso, o vuelve atrás.</span>
+            <span th:case="*">Ha ocurrido un error inesperado. Inténtalo de nuevo en unos segundos.</span>
+        </p>
+        <div class="mt-4">
+            <a class="btn btn-primary" th:if="${session.idUsuarioLogeado != null}"
+               th:href="@{/usuarios/{id}/tareas(id=${session.idUsuarioLogeado})}"><i class="bi bi-house"></i>Ir al inicio</a>
+            <a class="btn btn-primary" th:if="${session.idUsuarioLogeado == null}"
+               th:href="@{/login}"><i class="bi bi-box-arrow-in-right"></i>Iniciar sesión</a>
+            <a class="btn btn-outline-secondary ml-2" href="javascript:history.back()"><i class="bi bi-arrow-left"></i>Volver</a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="fragments :: footer"></div>
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

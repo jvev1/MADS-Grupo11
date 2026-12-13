@@ -78,6 +78,8 @@ public class AdministradorWebTest {
         addAdminBD();
 
         this.mockMvc.perform(post("/login")
+                        .sessionAttr("captchaRespuesta", 7)
+                        .param("captcha", "7")
                         .param("eMail", "admin@ua")
                         .param("password", "123"))
                 .andExpect(status().is3xxRedirection())

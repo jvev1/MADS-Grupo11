@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Mis categorías')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+
+<!-- 019: página "Mis categorías": formulario para crear una y lista de las existentes -->
+<main class="container">
+
+    <div class="page-header">
+        <div>
+            <h1>Mis categorías</h1>
+            <p>Agrupa tus tareas con categorías de colores, por ejemplo Trabajo, Personal o Estudios.</p>
+        </div>
+    </div>
+
+    <div th:replace="fragments :: alertas"></div>
+
+    <!-- Nueva categoría -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="section-title"><i class="bi bi-plus-circle mr-2 text-muted"></i>Nueva categoría</h2>
+        </div>
+        <div class="card-body">
+            <form method="post" th:action="@{/usuarios/{id}/categorias(id=${usuario.id})}" th:object="${categoriaData}">
+                <div class="form-group">
+                    <label for="nombre">Nombre</label>
+                    <input class="form-control" id="nombre" name="nombre" type="text" required maxlength="40"
+                           placeholder="Ej.: Trabajo" th:field="*{nombre}"/>
+                </div>
+                <div th:replace="fragments :: paletaColores (elegido=${categoriaData.color})"></div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Crear categoría</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Categorías existentes -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="section-title"><i class="bi bi-tags mr-2 text-muted"></i>Tus categorías</h2>
+            <span class="badge badge-soft-muted" th:text="${#lists.size(categorias)}">0</span>
+        </div>
+
+        <div class="empty-state" th:if="${#lists.isEmpty(categorias)}">
+            <div class="empty-icon"><i class="bi bi-tags"></i></div>
+            <h3>Aún no tienes categorías</h3>
+            <p class="mb-0">Crea la primera con el formulario de arriba.</p>
+        </div>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(categorias)}">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Categoría</th>
+                    <th class="col-acciones">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="categoria : ${categorias}">
+                    <td>
+                        <!-- Etiqueta con el color de la categoría -->
+                        <span class="badge badge-categoria" th:style="'background-color:' + ${categoria.color.hex}"
+                              th:text="${categoria.nombre}">Trabajo</span>
+                        <span class="small text-muted ml-2" th:text="${categoria.color.nombre}">Azul</span>
+                    </td>
+                    <td class="col-acciones">
+                        <a class="btn btn-outline-secondary btn-sm btn-icon" title="Editar" aria-label="Editar"
+                           th:href="@{/categorias/{id}/editar(id=${categoria.id})}"><i class="bi bi-pencil"></i></a>
+                        <!-- Borrar es un POST; antes se pide confirmación -->
+                        <form class="d-inline" method="post" th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
+                              onsubmit="return confirm('¿Borrar la categoría? Sus tareas se quedarán sin categoría.');">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Borrar</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</main>
+
+<div th:replace="fragments :: footer"></div>
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Avisos')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+
+<main class="container">
+
+    <div class="page-header">
+        <div>
+            <h1>Avisos</h1>
+            <p>Miembros de tus equipos con tareas vencidas. Tú decides si los expulsas o descartas el aviso.</p>
+        </div>
+        <div class="page-header-actions">
+            <a class="btn btn-outline-secondary" th:href="@{/equipos}"><i class="bi bi-people"></i>Equipos</a>
+        </div>
+    </div>
+
+    <div th:replace="fragments :: alertas"></div>
+
+    <div class="empty-state card" th:if="${#lists.isEmpty(avisos)}">
+        <div class="empty-icon"><i class="bi bi-bell-slash"></i></div>
+        <h3>No hay avisos pendientes</h3>
+        <p class="mb-0">Cuando un miembro de un equipo que tú gestionas deje vencer una tarea, te avisaremos aquí.</p>
+    </div>
+
+    <!-- Un aviso por cada miembro con tareas vencidas -->
+    <div class="card mb-3 aviso" th:each="aviso : ${avisos}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="section-title mb-0">
+                <i class="bi bi-exclamation-triangle mr-2 text-danger"></i>
+                <span th:text="${aviso.miembroNombre}">Luis</span>
+            </h2>
+            <a class="small" th:href="@{/equipos/{id}(id=${aviso.equipoId})}">
+                <i class="bi bi-people mr-1"></i><span th:text="${aviso.equipoNombre}">Equipo</span>
+            </a>
+        </div>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item d-flex justify-content-between align-items-center" th:each="tarea : ${aviso.tareas}">
+                <span th:text="${tarea.titulo}">Tarea</span>
+                <span class="badge badge-soft-danger">
+                    <span th:text="${#temporals.format(tarea.fechaLimite, 'dd/MM/yyyy')}">01/01/2027</span>
+                    ·
+                    <span th:text="${tarea.diasRetraso == 1} ? 'hace 1 día' : 'hace ' + ${tarea.diasRetraso} + ' días'">hace 3 días</span>
+                </span>
+            </li>
+        </ul>
+        <div class="card-body d-flex justify-content-end">
+            <form method="post" class="mr-2"
+                  th:action="@{/equipos/{e}/avisos/{u}/descartar(e=${aviso.equipoId},u=${aviso.miembroId})}">
+                <button class="btn btn-outline-secondary btn-sm" type="submit">
+                    <i class="bi bi-x-circle"></i>Descartar aviso
+                </button>
+            </form>
+            <form method="post"
+                  th:action="@{/equipos/{e}/avisos/{u}/expulsar(e=${aviso.equipoId},u=${aviso.miembroId})}"
+                  onsubmit="return confirm('¿Seguro que quieres expulsar a este miembro del equipo? Sus tareas del equipo quedarán sin asignar.');">
+                <button class="btn btn-outline-danger btn-sm" type="submit">
+                    <i class="bi bi-person-dash"></i>Expulsar del equipo
+                </button>
+            </form>
+        </div>
+    </div>
+
+</main>
+
+<div th:replace="fragments :: footer"></div>
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

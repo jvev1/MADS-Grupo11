@@ -5,25 +5,56 @@
 
 <body>
 <div th:replace="fragments :: menu"></div>
-<div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2>Descripción de usuario</h2>
+<main class="container">
+    <div class="form-card mx-auto">
+
+        <div class="page-header">
+            <div>
+                <div class="breadcrumb-mini"><a href="/registrados"><i class="bi bi-arrow-left"></i> Volver al listado</a></div>
+                <h1>Descripción de usuario</h1>
+                <p>Datos públicos del usuario. La contraseña nunca se muestra.</p>
+            </div>
         </div>
-    </div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <p><strong>Id:</strong> <span th:text="${usuario.id}"></span></p>
-            <p><strong>Email:</strong> <span th:text="${usuario.email}"></span></p>
-            <p><strong>Nombre:</strong> <span th:text="${usuario.nombre}"></span></p>
-            <p><strong>Fecha de nacimiento:</strong> <span th:text="${usuario.fechaNacimiento != null} ? ${#dates.format(usuario.fechaNacimiento, 'dd-MM-yyyy')} : ''"></span></p>
-            <a class="btn btn-link" href="/registrados">Volver al listado</a>
+        <div class="card">
+            <div class="card-body p-4 text-center border-bottom">
+                <span class="avatar avatar-lg mb-3"
+                      th:text="${#strings.isEmpty(usuario.nombre)} ? ${#strings.substring(usuario.email, 0, 1)} : ${#strings.substring(usuario.nombre, 0, 1)}">A</span>
+                <h2 class="h5 mb-1" th:text="${#strings.isEmpty(usuario.nombre)} ? 'Sin nombre' : ${usuario.nombre}"></h2>
+                <div class="text-muted" th:text="${usuario.email}"></div>
+            </div>
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted"><i class="bi bi-hash mr-2"></i>Id</span>
+                    <span th:text="${usuario.id}"></span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted"><i class="bi bi-envelope mr-2"></i>Correo electrónico</span>
+                    <span th:text="${usuario.email}"></span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted"><i class="bi bi-person mr-2"></i>Nombre</span>
+                    <span th:text="${usuario.nombre}"></span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted"><i class="bi bi-calendar-event mr-2"></i>Fecha de nacimiento</span>
+                    <span th:text="${usuario.fechaNacimiento != null} ? ${#dates.format(usuario.fechaNacimiento, 'dd-MM-yyyy')} : '—'"></span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span class="text-muted"><i class="bi bi-shield-check mr-2"></i>Estado</span>
+                    <span>
+                        <span class="badge badge-soft-danger" th:if="${usuario.bloqueado}">Bloqueado</span>
+                        <span class="badge badge-soft-success" th:unless="${usuario.bloqueado}">Activo</span>
+                    </span>
+                </li>
+            </ul>
         </div>
-    </div>
-</div>
 
+    </div>
+</main>
+
+<div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
 
 </body>

@@ -1,69 +1,332 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Mis tareas')"></head>
 
 <body>
 <div th:replace="fragments :: menu"></div>
-<div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2 th:text="'Listado de tareas de ' + ${usuario.nombre}"></h2>
+<main class="container">
+
+    <!-- Cabecera: título a la izquierda, acción principal a la derecha -->
+    <div class="page-header">
+        <div>
+            <h1>Mis tareas</h1>
+            <p th:text="'Hola, ' + ${usuario.nombre} + '. Esto es lo que tienes entre manos.'">Hola.</p>
+        </div>
+        <div class="page-header-actions">
+            <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <i class="bi bi-plus-lg"></i>Nueva tarea
+            </a>
         </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <div class="alert alert-info" th:if="${#lists.isEmpty(tareas)}">
-                No tienes tareas todavía. Pulsa "Nueva tarea" para crear una.
-            </div>
+    <div th:replace="fragments :: alertas"></div>
 
-            <table class="table table-striped">
+    <!-- 029: panel del pomodoro. En reposo invita a empezar; cuando hay un pomodoro en marcha,
+         js/pomodoro.js oculta el reposo y enseña la cuenta atrás. La configuración del usuario va en los data-* -->
+    <div class="card pomodoro-panel mb-4" id="pomodoro-panel"
+         th:attr="data-usuario-id=${usuario.id},data-trabajo=${pomodoro.trabajo},data-descanso=${pomodoro.descanso},data-descanso-largo=${pomodoro.descansoLargo},data-ciclos=${pomodoro.ciclos}">
+
+        <!-- Reposo -->
+        <div class="card-body pomodoro-reposo" id="pomodoro-reposo">
+            <span class="pomodoro-icono" aria-hidden="true">🍅</span>
+            <div class="flex-grow-1">
+                <div class="font-weight-bold">Pomodoro</div>
+                <div class="small text-muted">
+                    Pulsa <i class="bi bi-stopwatch"></i> en una tarea para concentrarte en ella:
+                    <span th:text="${pomodoro.trabajo} + ' min de concentración, ' + ${pomodoro.descanso} + ' de descanso y ' + ${pomodoro.descansoLargo} + ' de descanso largo cada ' + ${pomodoro.ciclos}">25 min</span>.
+                </div>
+            </div>
+            <a class="btn btn-outline-secondary btn-sm" th:href="@{/pomodoro}"><i class="bi bi-gear"></i>Configurar</a>
+        </div>
+
+        <!-- En marcha (lo enseña pomodoro.js) -->
+        <div class="card-body pomodoro-activo" id="pomodoro-activo" hidden>
+            <div class="pomodoro-anillo">
+                <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="pomodoro-pista" cx="60" cy="60" r="52"></circle>
+                    <circle class="pomodoro-progreso" id="pomodoro-progreso" cx="60" cy="60" r="52"></circle>
+                </svg>
+                <div class="pomodoro-tiempo" id="pomodoro-tiempo" role="timer" aria-live="off">25:00</div>
+            </div>
+            <div class="pomodoro-info">
+                <span class="badge badge-soft-accent" id="pomodoro-fase">Concentración</span>
+                <h3 class="pomodoro-tarea" id="pomodoro-tarea">Tarea</h3>
+                <div class="small text-muted mb-3" id="pomodoro-ciclo">Pomodoro 1 de 4</div>
+                <div class="pomodoro-botones">
+                    <button type="button" class="btn btn-primary btn-sm" id="pomodoro-pausar">
+                        <i class="bi bi-pause-fill"></i><span>Pausar</span>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="pomodoro-saltar">
+                        <i class="bi bi-skip-forward-fill"></i>Saltar
+                    </button>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="pomodoro-parar">
+                        <i class="bi bi-stop-fill"></i>Parar
+                    </button>
+                    <a class="btn btn-link btn-sm" th:href="@{/pomodoro}"><i class="bi bi-gear"></i>Configurar</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 027: creación rápida. Una línea con título, !prioridad y #Categoría; al pulsar Enter se crea la tarea.
+         Debajo, la vista previa (js/creacion-rapida.js) enseña lo que se va a crear mientras se escribe -->
+    <div class="card creacion-rapida mb-4">
+        <div class="card-body">
+            <form method="post" th:action="@{/usuarios/{id}/tareas/rapida(id=${usuario.id})}" autocomplete="off">
+                <label for="linea" class="small font-weight-bold mb-2">
+                    <i class="bi bi-lightning-charge mr-1 text-muted"></i>Creación rápida
+                </label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="linea" name="linea" required maxlength="200"
+                           placeholder="Ej.: Preparar informe !alta #Trabajo">
+                    <div class="input-group-append">
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Crear</button>
+                    </div>
+                </div>
+                <small class="form-text text-muted">
+                    <code>!alta</code> <code>!media</code> <code>!baja</code> = prioridad ·
+                    <code>#Categoría</code> = categoría (si no existe, se crea; usa <code>_</code> para los espacios)
+                </small>
+                <div id="vista-previa" class="vista-previa" aria-live="polite"></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Resumen -->
+    <div class="row">
+        <div class="col-6 col-md-3 mb-4">
+            <div class="card stat-card">
+                <div class="stat-label">Personales</div>
+                <!-- 018: total de tareas, aunque haya filtros -->
+                <div class="stat-value" th:text="${totalTareas}">0</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-4">
+            <div class="card stat-card">
+                <div class="stat-label">De mis equipos</div>
+                <div class="stat-value" th:text="${#lists.size(tareasAsignadas)}">0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 020: barra de progreso. Va fuera de las tarjetas porque cuenta las tareas personales
+         y las de equipo asignadas (las dos listas de abajo). Solo si hay alguna tarea -->
+    <div class="card" th:if="${progreso.total > 0}">
+        <div class="card-body">
+            <div class="d-flex justify-content-between mb-2">
+                <span class="small font-weight-bold">Tu progreso</span>
+                <span class="small text-muted"
+                      th:text="${progreso.hechas} + ' de ' + ${progreso.total} + ' tareas hechas (' + ${progreso.porcentaje} + ' %)'"></span>
+            </div>
+            <div class="progress">
+                <div class="progress-bar bg-success" role="progressbar"
+                     th:style="'width: ' + ${progreso.porcentaje} + '%'"
+                     th:attr="aria-valuenow=${progreso.porcentaje}" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tareas personales -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="section-title"><i class="bi bi-person mr-2 text-muted"></i>Tareas personales</h2>
+            <span class="badge badge-soft-muted" th:text="${#lists.size(tareas)}">0</span>
+        </div>
+
+        <!-- 018: barra de búsqueda, filtro y orden. Formulario GET: los filtros van en la URL y se mantienen al recargar -->
+        <form class="card-body border-bottom py-3" method="get" th:if="${totalTareas > 0}"
+              th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+            <div class="form-row align-items-center">
+                <div class="col-12 mb-2">
+                    <input type="search" class="form-control form-control-sm" name="q" th:value="${q}"
+                           placeholder="Buscar por título" aria-label="Buscar por título">
+                </div>
+                <div class="col-6 col-md mb-2 mb-md-0">
+                    <!-- Al cambiar el desplegable se envía el formulario sin pulsar el botón -->
+                    <select class="custom-select custom-select-sm" name="prioridad" aria-label="Filtrar por prioridad"
+                            onchange="this.form.submit()">
+                        <option value="">Todas las prioridades</option>
+                        <option th:each="p : ${T(madstodolist.model.PrioridadTarea).values()}"
+                                th:value="${p}" th:text="${p.nombre}" th:selected="${p == prioridadFiltro}"></option>
+                    </select>
+                </div>
+                <!-- 019: filtro por categoría (solo si el usuario tiene alguna) -->
+                <div class="col-6 col-md mb-2 mb-md-0" th:unless="${#lists.isEmpty(categorias)}">
+                    <select class="custom-select custom-select-sm" name="categoria" aria-label="Filtrar por categoría"
+                            onchange="this.form.submit()">
+                        <option value="">Todas las categorías</option>
+                        <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"
+                                th:selected="${c.id == categoriaFiltro}"></option>
+                    </select>
+                </div>
+                <div class="col-6 col-md mb-2 mb-md-0">
+                    <select class="custom-select custom-select-sm" name="orden" aria-label="Ordenar"
+                            onchange="this.form.submit()">
+                        <option value="">Destacadas primero</option>
+                        <option value="prioridad" th:selected="${orden == 'prioridad'}">Por prioridad</option>
+                        <option value="alfabetico" th:selected="${orden == 'alfabetico'}">Alfabético</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-auto">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm btn-block" title="Buscar" aria-label="Buscar">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- Enlace a la URL sin parámetros: quita todos los filtros -->
+            <div class="mt-2 text-right" th:if="${hayFiltros}">
+                <a class="small" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                    <i class="bi bi-x-circle mr-1"></i>Limpiar filtros
+                </a>
+            </div>
+        </form>
+
+        <!-- 018: hay tareas, pero ninguna cumple los filtros -->
+        <div class="empty-state" th:if="${totalTareas > 0 and #lists.isEmpty(tareas)}">
+            <div class="empty-icon"><i class="bi bi-search"></i></div>
+            <h3>No hay tareas que coincidan</h3>
+            <p class="mb-0">Prueba con otra búsqueda o limpia los filtros.</p>
+        </div>
+
+        <div class="empty-state" th:if="${totalTareas == 0}">
+            <div class="empty-icon"><i class="bi bi-clipboard-check"></i></div>
+            <h3>No tienes tareas todavía</h3>
+            <p class="mb-3">Pulsa "Nueva tarea" para crear la primera.</p>
+            <a class="btn btn-outline-primary btn-sm" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <i class="bi bi-plus-lg"></i>Crear tarea
+            </a>
+        </div>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(tareas)}">
+            <table class="table table-hover">
                 <thead>
                 <tr>
-                    <th>Id</th>
                     <th>Tarea</th>
-                    <th>Acción</th>
+                    <th class="col-acciones">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="tarea: ${tareas}">
-                    <td th:text="${tarea.id}"></td>
-                    <td th:text="${tarea.titulo}"></td>
-                    <td><a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"/>editar</a>
-                        <button class="btn btn-danger btn-xs" onmouseover="" style="cursor: pointer;"
-                           th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                    <td>
+                        <!-- 020: casilla para marcar la tarea como hecha o volverla a pendiente (POST) -->
+                        <form class="d-inline" method="post" th:action="@{/tareas/{id}/hecha(id=${tarea.id})}">
+                            <button type="submit" class="btn btn-link p-0 mr-2 casilla-hecha"
+                                    th:title="${tarea.estado.name() == 'HECHA'} ? 'Marcar como pendiente' : 'Marcar como hecha'"
+                                    th:attr="aria-label=${tarea.estado.name() == 'HECHA'} ? 'Marcar como pendiente' : 'Marcar como hecha'">
+                                <i class="bi" th:classappend="${tarea.estado.name() == 'HECHA'} ? 'bi-check-circle-fill text-success' : 'bi-circle text-muted'"></i>
+                            </button>
+                        </form><!-- las hechas salen tachadas -->
+                        <span th:text="${tarea.titulo}" th:classappend="${tarea.estado.name() == 'HECHA'} ? 'tarea-hecha'"></span>
+                        <!-- 016: etiqueta de prioridad con su color -->
+
+                        <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 022: fecha límite -->
+                        <span th:replace="fragments :: fechaLimite (${tarea})"></span>
+                        <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
+                        <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
+                        <!-- 029: pomodoros terminados en la tarea (oculto mientras sea 0; pomodoro.js lo actualiza) -->
+                        <span class="contador-pomodoros ml-1" title="Pomodoros terminados"
+                              th:attr="data-tarea-id=${tarea.id}" th:classappend="${tarea.pomodoros == 0} ? 'd-none'">🍅 <span class="contador-pomodoros-num" th:text="${tarea.pomodoros}">0</span></span>
+                    </td>
+                    <td class="col-acciones">
+                        <!-- 017: estrella para destacar la tarea (rellena y amarilla si ya lo está) -->
+                        <form class="d-inline" method="post" th:action="@{/tareas/{id}/destacar(id=${tarea.id})}">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm btn-icon"
+                                    th:classappend="${tarea.destacada} ? 'estrella-destacada text-warning'"
+                                    th:title="${tarea.destacada} ? 'Quitar destacada' : 'Destacar'"
+                                    th:attr="aria-label=${tarea.destacada} ? 'Quitar destacada' : 'Destacar'">
+                                <i class="bi" th:classappend="${tarea.destacada} ? 'bi-star-fill' : 'bi-star'"></i>
+                            </button>
+                        </form>
+                        <!-- 029: empezar un pomodoro en esta tarea (no en las que ya están hechas) -->
+                        <button type="button" class="btn btn-outline-secondary btn-sm btn-icon btn-pomodoro"
+                                th:unless="${tarea.estado.name() == 'HECHA'}"
+                                th:attr="data-tarea-id=${tarea.id},data-titulo=${tarea.titulo}"
+                                title="Empezar pomodoro" aria-label="Empezar pomodoro"><i class="bi bi-stopwatch"></i></button>
+                        <a class="btn btn-outline-secondary btn-sm btn-icon" title="Editar" aria-label="Editar"
+                           th:href="@{/tareas/{id}/editar(id=${tarea.id})}"><i class="bi bi-pencil"></i></a>
+                        <button class="btn btn-outline-danger btn-sm" type="button"
+                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">Borrar</button>
                     </td>
                 </tr>
                 </tbody>
             </table>
-            <p><a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
-            <a class="btn btn-link" href="/logout">Salir</a></p>
         </div>
     </div>
-    <div class="row mt-2">
-        <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
+
+    <!-- Tareas de equipo asignadas al usuario (historia 012) -->
+    <div class="card" th:unless="${#lists.isEmpty(tareasAsignadas)}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="section-title"><i class="bi bi-people mr-2 text-muted"></i>Asignadas a mí</h2>
+            <span class="badge badge-soft-accent" th:text="${#lists.size(tareasAsignadas)}">0</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Tarea</th>
+                    <th>Equipo</th>
+                    <th>Estado</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="tarea : ${tareasAsignadas}">
+                    <td>
+                        <span th:text="${tarea.titulo}"></span>
+                        <!-- 016: etiqueta de prioridad -->
+                        <span class="badge ml-2" th:classappend="${'prioridad-' + tarea.prioridad.name() + ' ' + tarea.prioridad.claseCss}" th:text="${tarea.prioridad.nombre}" th:title="'Prioridad ' + ${tarea.prioridad.nombre}">Media</span>
+                        <!-- 022: fecha límite -->
+                        <span th:replace="fragments :: fechaLimite (${tarea})"></span>
+                        <!-- 019: etiqueta de la categoría con su color (solo si la tarea tiene categoría) -->
+                        <span class="badge badge-categoria etiqueta-categoria ml-1" th:if="${tarea.categoriaId != null}" th:style="'background-color:' + ${tarea.categoriaColor.hex}" th:text="${tarea.categoriaNombre}" th:title="'Categoría ' + ${tarea.categoriaNombre}">Trabajo</span>
+                    </td>
+                    <td>
+                        <a th:href="@{/equipos/{id}(id=${tarea.equipoId})}">
+                            <i class="bi bi-people mr-1"></i><span th:text="${tarea.equipoNombre}"></span>
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${tarea.estado.name() == 'HECHA'} ? 'badge-soft-success' : (${tarea.estado.name() == 'EN_CURSO'} ? 'badge-soft-accent' : 'badge-soft-muted')"
+                              th:text="${tarea.estado.nombre}">Pendiente</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
         </div>
     </div>
-</div>
 
+</main>
 
-</div>
-
+<div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
 
-<!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
+<!-- 027: datos de las categorías para la vista previa de la creación rápida, y su script -->
+<script th:inline="javascript">
+    window.categoriasUsuario = /*[[${categoriasColores}]]*/ {};
+    window.colorNuevaCategoria = /*[[${colorNuevaCategoria}]]*/ '#64748b';
+</script>
+<script th:src="@{/js/creacion-rapida.js}"></script>
 
+<!-- Mantiene la posición de la página al pulsar una acción (no vuelve arriba) -->
+<script th:src="@{/js/mantener-scroll.js}"></script>
+
+<!-- 028: celebración al terminar todas las tareas (solo cuando llega el aviso "celebrar") -->
+<th:block th:if="${celebrar}">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script>
+        if (window.confetti) {
+            confetti({ particleCount: 180, spread: 90, origin: { y: 0.6 }, disableForReducedMotion: true });
+        }
+    </script>
+</th:block>
+
+<!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea -->
 <script type="text/javascript">
     function del(urlBorrar) {
-        if (confirm('¿Estás seguro/a de que quieres borrar la tarea?')) {
+        if (confirm('¿Seguro que quieres borrar la tarea?')) {
             fetch(urlBorrar, {
                 method: 'DELETE'
             }).then((res) => location.reload());

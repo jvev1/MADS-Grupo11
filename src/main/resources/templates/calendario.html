@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Calendario')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+<link rel="stylesheet" th:href="@{/css/calendario.css}">
+
+<main class="container">
+
+    <div class="page-header">
+        <div>
+            <h1>Calendario</h1>
+            <p>Las fechas límite de tus tareas y de las tareas de equipo que tienes asignadas.</p>
+        </div>
+        <div class="page-header-actions">
+            <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                <i class="bi bi-list-check"></i>Mis tareas
+            </a>
+            <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">
+                <i class="bi bi-plus-lg"></i>Nueva tarea
+            </a>
+        </div>
+    </div>
+
+    <div class="alert alert-danger d-none" id="cal-error" role="alert"></div>
+
+    <!-- Resumen: los rellena calendario.js -->
+    <div class="row cal-resumen">
+        <div class="col-4 mb-4">
+            <div class="card stat-card">
+                <div class="stat-label">Vencidas</div>
+                <div class="stat-value text-danger" id="cal-vencidas">0</div>
+            </div>
+        </div>
+        <div class="col-4 mb-4">
+            <div class="card stat-card">
+                <div class="stat-label">Para hoy</div>
+                <div class="stat-value" id="cal-hoy">0</div>
+            </div>
+        </div>
+        <div class="col-4 mb-4">
+            <div class="card stat-card">
+                <div class="stat-label">Próximos 7 días</div>
+                <div class="stat-value" id="cal-semana">0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Mes -->
+        <div class="col-lg-8 mb-4">
+            <!-- data-url: endpoint JSON con las tareas del usuario -->
+            <div class="card" id="calendario"
+                 th:attr="data-url=@{/api/usuarios/{id}/calendario(id=${usuario.id})}">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="section-title mb-0" id="cal-titulo">Mes</h2>
+                    <div class="btn-group" role="group" aria-label="Cambiar de mes">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="cal-anterior"
+                                title="Mes anterior" aria-label="Mes anterior"><i class="bi bi-chevron-left"></i></button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="cal-hoy-boton">Hoy</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="cal-siguiente"
+                                title="Mes siguiente" aria-label="Mes siguiente"><i class="bi bi-chevron-right"></i></button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="cal-cabecera">
+                        <span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span>
+                    </div>
+                    <div class="cal-rejilla" id="cal-rejilla"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detalle del día seleccionado -->
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="section-title mb-0" id="cal-dia-titulo">Día</h2>
+                </div>
+                <ul class="list-group list-group-flush" id="cal-dia-lista"></ul>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="fragments :: footer"></div>
+<div th:replace="fragments::javascript"/>
+<script th:src="@{/js/calendario.js}"></script>
+
+</body>
+</html>

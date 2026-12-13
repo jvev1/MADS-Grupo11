@@ -1,25 +1,69 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Nueva tarea')"></head>
 
 <body>
-<div class="container-fluid">
+<div th:replace="fragments :: menu"></div>
 
-    <h2 th:text="'Nueva tarea para el usuario ' + ${usuario.getNombre()}"></h2>
+<main class="container">
+    <div class="form-card mx-auto">
 
-    <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
-        <div class="col-6">
-        <div class="form-group">
-            <label for="titulo">Título de la tarea:</label>
-            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+        <div class="page-header">
+            <div>
+                <div class="breadcrumb-mini">
+                    <a th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}"><i class="bi bi-arrow-left"></i> Mis tareas</a>
+                </div>
+                <h1>Nueva tarea</h1>
+                <p th:text="'Se añadirá a la lista de ' + ${usuario.getNombre()} + '.'"></p>
+            </div>
         </div>
-        <button class="btn btn-primary" type="submit">Crear tarea</button>
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
-        </div>
-    </form>
-</div>
 
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
+                    <div class="form-group mb-0">
+                        <label for="titulo">Título de la tarea</label>
+                        <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"
+                               placeholder="Ej.: Preparar la presentación" autofocus/>
+                    </div>
+                    <!-- 016: desplegable de prioridad (por defecto Media) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="prioridad">Prioridad</label>
+                        <select class="custom-select" id="prioridad" th:field="*{prioridad}">
+                            <option th:each="p : ${T(madstodolist.model.PrioridadTarea).values()}"
+                                    th:value="${p}" th:text="${p.nombre}"></option>
+                        </select>
+                    </div>
+                    <!-- 019: desplegable de categoría. "Sin categoría" envía un valor vacío (null) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="categoriaId">Categoría</label>
+                        <select class="custom-select" id="categoriaId" th:field="*{categoriaId}">
+                            <option value="">Sin categoría</option>
+                            <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nombre}"></option>
+                        </select>
+                        <small class="form-text text-muted" th:if="${#lists.isEmpty(categorias)}">
+                            Aún no tienes categorías. Puedes crearlas en
+                            <a th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>.
+                        </small>
+                    </div>
+                    <!-- 022: fecha límite (opcional) -->
+                    <div class="form-group mt-3 mb-0">
+                        <label for="fechaLimite">Fecha límite <span class="text-muted">(opcional)</span></label>
+                        <input class="form-control" id="fechaLimite" type="date" th:field="*{fechaLimite}"/>
+                    </div>
+                    <div class="form-actions">
+                        <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i>Crear tarea</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<div th:replace="fragments :: footer"></div>
 <div th:replace="fragments::javascript"/>
 
 </body>

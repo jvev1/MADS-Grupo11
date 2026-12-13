@@ -6,6 +6,8 @@ public class EquipoData {
     private Long id;
     private String nombre;
     private String descripcion;
+    private Long responsableId;
+    private String responsableNombre;
 
     public void setId(Long id) {
         this.id = id;
@@ -29,6 +31,22 @@ public class EquipoData {
 
     public String getDescripcion() {
         return descripcion;
+    }
+
+    public Long getResponsableId() {
+        return responsableId;
+    }
+
+    public void setResponsableId(Long responsableId) {
+        this.responsableId = responsableId;
+    }
+
+    public String getResponsableNombre() {
+        return responsableNombre;
+    }
+
+    public void setResponsableNombre(String responsableNombre) {
+        this.responsableNombre = responsableNombre;
     }
 
     @Override

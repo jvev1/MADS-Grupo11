@@ -29,6 +29,14 @@ public class Equipo implements Serializable {
             inverseJoinColumns = { @JoinColumn(name = "fk_usuario") })
     Set<Usuario> usuarios = new HashSet<>();
 
+    // Tareas del equipo. Lazy por defecto: se cargan al acceder a ellas
+    @OneToMany(mappedBy = "equipo")
+    Set<Tarea> tareas = new HashSet<>();
+
+    @ManyToOne
+    @JoinColumn(name = "responsable_id")
+    private Usuario responsable;
+
     public Equipo() {}
 
     public Equipo(String nombre) {
@@ -62,6 +70,28 @@ public class Equipo implements Serializable {
 
     public Set<Usuario> getUsuarios() {
         return usuarios;
+    }
+
+
+    public Usuario getResponsable() {
+        return responsable;
+    }
+
+    public void setResponsable(Usuario responsable) {
+        this.responsable = responsable;
+    }
+
+    public Set<Tarea> getTareas() {
+        return tareas;
+    }
+
+    // Método helper para añadir una tarea y establecer la relación inversa
+    public void addTarea(Tarea tarea) {
+        if (tareas.contains(tarea)) return;
+        tareas.add(tarea);
+        if (tarea.getEquipo() != this) {
+            tarea.setEquipo(this);
+        }
     }
 
     // Hay que actualizar ambas colecciones, porque
