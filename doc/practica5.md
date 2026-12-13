@@ -259,10 +259,61 @@ Hemos hecho las sesiones con turnos de unos 20 minutos, cambiando de *driver* (q
 
 ## 6. Release 1.4.0 y migración de la base de datos
 
-<!-- PENDIENTE: se completa al hacer la release. -->
+### 6.1 Rama de release
 
-1. Script de migración de la base de datos de producción: `sql/schema-1.3.0-1.4.0.sql`.
-2. Copia de seguridad de producción **antes** de migrar: `sql/...`
-3. Aplicación del script en producción y prueba de las nuevas funcionalidades añadiendo datos.
-4. Copia de seguridad **después** de las pruebas: `sql/...`
-5. Merge de `develop` en `main`, release `v1.4.0` y despliegue.
+Con todas las historias integradas en `develop`, se creó la rama `release-1.4.0`. En ella:
+
+- se cambió la versión a `1.4.0` en `pom.xml` y se puso la fecha de publicación en la página *Acerca de*;
+- se generó el esquema de datos de la nueva versión ([`sql/schema-1.4.0.sql`](../sql/schema-1.4.0.sql)), lanzando la aplicación con el perfil `postgres` sobre una base de datos vacía y volcándola con `pg_dump -s`;
+- se pasó toda la batería de tests con H2 y con PostgreSQL: 478 tests, sin fallos;
+- se añadieron las copias de seguridad de producción.
+
+Siguiendo GitFlow, la rama se integra mediante pull request en `main`, donde se publica la release `v1.4.0`, y también en `develop`.
+
+### 6.2 Script de migración
+
+El script [`sql/schema-1.3.0-1.4.0.sql`](../sql/schema-1.3.0-1.4.0.sql) se fue completando con cada historia que cambiaba el modelo:
+
+| Tabla | Cambios |
+|---|---|
+| `usuarios` | Bloqueo (`bloqueado`), foto de perfil (`foto`, `foto_tipo`) y configuración del pomodoro (`pomodoro_trabajo`, `pomodoro_descanso`, `pomodoro_descanso_largo`, `pomodoro_ciclos`) |
+| `tareas` | Equipo, responsable, estado, prioridad, destacada, categoría, fecha límite, aviso descartado y número de pomodoros |
+| `equipos` | Responsable del equipo (`responsable_id`) |
+| `categorias` | Tabla nueva |
+| `comentarios` | Tabla nueva, con la fecha de edición (`fecha_edicion`) |
+
+Las columnas obligatorias llevan un valor por defecto para que los datos existentes sigan siendo válidos: por ejemplo, las tareas antiguas quedan como pendientes y con prioridad media.
+
+Se comparó el esquema de la 1.4.0 con el que resulta de aplicar el script a una copia de producción. Coinciden en tablas, columnas, tipos y claves; solo se diferencian en esos valores por defecto.
+
+### 6.3 Actualización de producción
+
+Se hizo el 13 de diciembre de 2026 sobre el contenedor `db-equipo`:
+
+1. **Copia de seguridad antes de migrar:** [`sql/backup13122026-antes.sql`](../sql/backup13122026-antes.sql).
+2. **Ensayo:** se restauró esa copia en un contenedor temporal, se aplicó el script y se arrancó la aplicación 1.4.0 con el perfil `postgres-prod`.
+3. **Migración de producción**, en una sola transacción para que no quedara a medias si algo fallaba:
+
+   ```
+   psql -1 -v ON_ERROR_STOP=1 -U mads -d mads < sql/schema-1.3.0-1.4.0.sql
+   ```
+
+4. **Despliegue** de la imagen [`david2179/mads-todolist-equipo11:1.4.0`](https://hub.docker.com/r/david2179/mads-todolist-equipo11):
+
+   ```
+   docker run -d --name app-equipo --network network-equipo -p 8080:8080 david2179/mads-todolist-equipo11:1.4.0 --spring.profiles.active=postgres-prod --POSTGRES_HOST=postgres
+   ```
+
+   La aplicación arrancó con `ddl-auto=validate`, lo que confirma que la base de datos migrada coincide con las entidades.
+
+5. **Prueba con datos nuevos:** se asignó un responsable a un equipo que no lo tenía, se creó otro equipo, una tarea de equipo con fecha límite, un comentario que después se editó, y una tarea con prioridad y categoría mediante la creación rápida.
+6. **Copia de seguridad después de las pruebas:** [`sql/backup13122026-despues.sql`](../sql/backup13122026-despues.sql). Se comprobó que se restaura correctamente.
+
+| Registros | Antes | Después |
+|---|---|---|
+| Usuarios | 4 | 4 |
+| Equipos | 2 | 3 |
+| Miembros de equipos | 2 | 4 |
+| Tareas | 3 | 6 |
+| Categorías | – | 1 |
+| Comentarios | – | 1 |
