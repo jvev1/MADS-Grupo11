@@ -233,4 +233,130 @@ public class ComentarioServiceTest {
         assertThat(comentarioService.comentariosTarea(tarea.getId()))
                 .extracting(ComentarioData::getAutorNombre).containsExactly("Luis");
     }
+
+    @Test
+    public void autorEditaSuComentario() {
+        // GIVEN un comentario de luis
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Yo me encargo");
+        LocalDateTime fechaOriginal = comentarioService.findById(comentario.getId()).getFecha();
+
+        // WHEN lo edita
+        ComentarioData editado = comentarioService.modificarComentario(comentario.getId(), luis.getId(), "Me encargo yo mañana");
+
+        // THEN cambia el texto, queda marcado como editado y conserva su fecha
+        assertThat(editado.getTexto()).isEqualTo("Me encargo yo mañana");
+        assertThat(editado.getFechaEdicion()).isNotNull();
+        ComentarioData comentarioBD = comentarioService.findById(comentario.getId());
+        assertThat(comentarioBD.getTexto()).isEqualTo("Me encargo yo mañana");
+        assertThat(comentarioBD.getFechaEdicion()).isNotNull();
+        assertThat(comentarioBD.getFecha()).isEqualTo(fechaOriginal);
+        assertThat(comentarioBD.getFechaEdicion()).isAfterOrEqualTo(comentarioBD.getFecha());
+    }
+
+    @Test
+    public void editarQuitaEspaciosDeLosExtremos() {
+        // GIVEN
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Yo me encargo");
+
+        // WHEN
+        comentarioService.modificarComentario(comentario.getId(), luis.getId(), "   Texto corregido  ");
+
+        // THEN
+        assertThat(comentarioService.findById(comentario.getId()).getTexto()).isEqualTo("Texto corregido");
+    }
+
+    @Test
+    public void editarConElMismoTextoNoLoMarcaComoEditado() {
+        // GIVEN
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Yo me encargo");
+
+        // WHEN se guarda con el mismo texto, también rodeado de espacios
+        comentarioService.modificarComentario(comentario.getId(), luis.getId(), "Yo me encargo");
+        comentarioService.modificarComentario(comentario.getId(), luis.getId(), "  Yo me encargo  ");
+
+        // THEN no se marca como editado
+        ComentarioData comentarioBD = comentarioService.findById(comentario.getId());
+        assertThat(comentarioBD.getTexto()).isEqualTo("Yo me encargo");
+        assertThat(comentarioBD.getFechaEdicion()).isNull();
+    }
+
+    @Test
+    public void editarConTextoVacioODemasiadoLargoLanzaExcepcion() {
+        // GIVEN
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Yo me encargo");
+        Long id = comentario.getId();
+        Long idLuis = luis.getId();
+
+        // WHEN, THEN
+        assertThatThrownBy(() -> comentarioService.modificarComentario(id, idLuis, ""))
+                .isInstanceOf(ComentarioServiceException.class)
+                .hasMessageContaining("vacío");
+        assertThatThrownBy(() -> comentarioService.modificarComentario(id, idLuis, "   "))
+                .isInstanceOf(ComentarioServiceException.class)
+                .hasMessageContaining("vacío");
+        assertThatThrownBy(() -> comentarioService.modificarComentario(id, idLuis, null))
+                .isInstanceOf(ComentarioServiceException.class)
+                .hasMessageContaining("vacío");
+        assertThatThrownBy(() -> comentarioService.modificarComentario(id, idLuis, textoDeLongitud(501)))
+                .isInstanceOf(ComentarioServiceException.class)
+                .hasMessageContaining("500");
+
+        // El comentario no cambia
+        ComentarioData comentarioBD = comentarioService.findById(id);
+        assertThat(comentarioBD.getTexto()).isEqualTo("Yo me encargo");
+        assertThat(comentarioBD.getFechaEdicion()).isNull();
+    }
+
+    @Test
+    public void editarConTextoDe500CaracteresFunciona() {
+        // GIVEN
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Yo me encargo");
+
+        // WHEN
+        comentarioService.modificarComentario(comentario.getId(), luis.getId(), textoDeLongitud(500));
+
+        // THEN
+        assertThat(comentarioService.findById(comentario.getId()).getTexto()).hasSize(500);
+    }
+
+    @Test
+    public void otroUsuarioNoPuedeEditarComentarioAjeno() {
+        // GIVEN un comentario de luis
+        ComentarioData comentario = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Yo me encargo");
+
+        // WHEN, THEN ni ana (responsable del equipo) ni pepe (no es miembro) pueden editarlo
+        assertThatThrownBy(() -> comentarioService.modificarComentario(comentario.getId(), ana.getId(), "Cambiado"))
+                .isInstanceOf(ComentarioServiceException.class)
+                .hasMessageContaining("tus propios comentarios");
+        assertThatThrownBy(() -> comentarioService.modificarComentario(comentario.getId(), pepe.getId(), "Cambiado"))
+                .isInstanceOf(ComentarioServiceException.class);
+
+        ComentarioData comentarioBD = comentarioService.findById(comentario.getId());
+        assertThat(comentarioBD.getTexto()).isEqualTo("Yo me encargo");
+        assertThat(comentarioBD.getFechaEdicion()).isNull();
+    }
+
+    @Test
+    public void editarComentarioInexistenteLanzaExcepcion() {
+        // WHEN, THEN
+        assertThatThrownBy(() -> comentarioService.modificarComentario(9999L, luis.getId(), "Texto"))
+                .isInstanceOf(ComentarioServiceException.class)
+                .hasMessageContaining("No existe el comentario");
+    }
+
+    @Test
+    public void editarMantieneElOrdenDeLosComentarios() {
+        // GIVEN tres comentarios
+        comentarioService.nuevoComentario(tarea.getId(), ana.getId(), "Primero");
+        ComentarioData segundo = comentarioService.nuevoComentario(tarea.getId(), luis.getId(), "Segundo");
+        comentarioService.nuevoComentario(tarea.getId(), ana.getId(), "Tercero");
+
+        // WHEN se edita el segundo
+        comentarioService.modificarComentario(segundo.getId(), luis.getId(), "Segundo, corregido");
+
+        // THEN sigue en su sitio
+        assertThat(comentarioService.comentariosTarea(tarea.getId()))
+                .extracting(ComentarioData::getTexto)
+                .containsExactly("Primero", "Segundo, corregido", "Tercero");
+    }
 }

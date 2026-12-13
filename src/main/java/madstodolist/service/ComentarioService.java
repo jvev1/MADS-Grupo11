@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +76,20 @@ public class ComentarioService {
             throw new ComentarioServiceException("Solo puedes borrar tus propios comentarios");
         comentario.getTarea().getComentarios().remove(comentario);
         comentarioRepository.delete(comentario);
+    }
+
+    @Transactional
+    public ComentarioData modificarComentario(Long idComentario, Long idUsuario, String nuevoTexto) {
+        Comentario comentario = comentarioRepository.findById(idComentario)
+                .orElseThrow(() -> new ComentarioServiceException("No existe el comentario " + idComentario));
+        if (!comentario.getAutor().getId().equals(idUsuario))
+            throw new ComentarioServiceException("Solo puedes editar tus propios comentarios");
+        String textoLimpio = comprobarTexto(nuevoTexto);
+        if (!textoLimpio.equals(comentario.getTexto())) {
+            comentario.setTexto(textoLimpio);
+            comentario.setFechaEdicion(LocalDateTime.now());
+        }
+        return modelMapper.map(comentario, ComentarioData.class);
     }
 
     private String comprobarTexto(String texto) {

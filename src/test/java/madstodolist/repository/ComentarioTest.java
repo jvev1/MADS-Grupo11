@@ -149,4 +149,66 @@ public class ComentarioTest {
         assertThat(data.getAutorNombre()).isEqualTo("Ana");
         assertThat(data.getAutorEmail()).isEqualTo("autor@ua");
     }
+
+    @Test
+    public void comentarioNuevoNoEstaEditado() {
+        // GIVEN una tarea de equipo en la BD
+        Usuario usuario = usuarioRepository.save(new Usuario("autor@ua"));
+        Tarea tarea = addTareaEquipoBD(usuario);
+
+        // WHEN creamos y guardamos un comentario
+        Comentario comentario = new Comentario(tarea, usuario, "Hola equipo");
+        assertThat(comentario.getFechaEdicion()).isNull();
+        comentario = comentarioRepository.save(comentario);
+
+        // THEN al recuperarlo sigue sin fecha de edición
+        Comentario comentarioBD = comentarioRepository.findById(comentario.getId()).orElse(null);
+        assertThat(comentarioBD).isNotNull();
+        assertThat(comentarioBD.getFechaEdicion()).isNull();
+    }
+
+    @Test
+    public void grabarYRecuperarFechaEdicion() {
+        // GIVEN un comentario guardado (sin @Transactional: se lee de la BD, no de la caché)
+        Usuario usuario = usuarioRepository.save(new Usuario("autor@ua"));
+        Tarea tarea = addTareaEquipoBD(usuario);
+        LocalDateTime fecha = LocalDateTime.of(2026, 12, 1, 10, 30);
+        LocalDateTime fechaEdicion = LocalDateTime.of(2026, 12, 2, 18, 45);
+        Comentario comentario = new Comentario(tarea, usuario, "Hola equipo");
+        comentario.setFecha(fecha);
+        comentario = comentarioRepository.save(comentario);
+
+        // WHEN le ponemos fecha de edición y lo volvemos a guardar
+        comentario.setTexto("Hola equipo, corregido");
+        comentario.setFechaEdicion(fechaEdicion);
+        comentarioRepository.save(comentario);
+
+        // THEN se recupera con la fecha de edición y la fecha original no cambia
+        Comentario comentarioBD = comentarioRepository.findById(comentario.getId()).orElse(null);
+        assertThat(comentarioBD).isNotNull();
+        assertThat(comentarioBD.getTexto()).isEqualTo("Hola equipo, corregido");
+        assertThat(comentarioBD.getFechaEdicion()).isEqualTo(fechaEdicion);
+        assertThat(comentarioBD.getFecha()).isEqualTo(fecha);
+    }
+
+    @Test
+    @Transactional
+    public void mapearFechaEdicionAComentarioData() {
+        // GIVEN un comentario sin editar y otro editado
+        Usuario usuario = usuarioRepository.save(new Usuario("autor@ua"));
+        Tarea tarea = addTareaEquipoBD(usuario);
+        LocalDateTime fechaEdicion = LocalDateTime.of(2026, 12, 2, 18, 45);
+        Comentario sinEditar = comentarioRepository.save(new Comentario(tarea, usuario, "Sin editar"));
+        Comentario editado = new Comentario(tarea, usuario, "Editado");
+        editado.setFechaEdicion(fechaEdicion);
+        editado = comentarioRepository.save(editado);
+
+        // WHEN los pasamos a DTO
+        ComentarioData dataSinEditar = modelMapper.map(sinEditar, ComentarioData.class);
+        ComentarioData dataEditado = modelMapper.map(editado, ComentarioData.class);
+
+        // THEN ModelMapper copia la fecha de edición
+        assertThat(dataSinEditar.getFechaEdicion()).isNull();
+        assertThat(dataEditado.getFechaEdicion()).isEqualTo(fechaEdicion);
+    }
 }

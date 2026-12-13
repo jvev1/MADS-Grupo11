@@ -28,6 +28,9 @@ public class Comentario implements Serializable {
     @Column(nullable = false)
     private LocalDateTime fecha;
 
+    @Column(name = "fecha_edicion")
+    private LocalDateTime fechaEdicion;
+
     // Tarea comentada (siempre una tarea de equipo)
     @NotNull
     @ManyToOne
@@ -74,6 +77,14 @@ public class Comentario implements Serializable {
 
     public void setFecha(LocalDateTime fecha) {
         this.fecha = fecha;
+    }
+
+    public LocalDateTime getFechaEdicion() {
+        return fechaEdicion;
+    }
+
+    public void setFechaEdicion(LocalDateTime fechaEdicion) {
+        this.fechaEdicion = fechaEdicion;
     }
 
     public Tarea getTarea() {
